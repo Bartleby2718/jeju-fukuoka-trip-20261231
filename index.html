@@ -2,36 +2,44 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-  <title>제주 · 후쿠오카 가족 여행 (2026.12.31 – 2027.01.05)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>제주·후쿠오카 가족 여행 | 2026.12.31 – 2027.01.05</title>
 
-  <!-- Pretendard 웹폰트 -->
-  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <!-- Pretendard Korean Font -->
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
 
-  <!-- Tailwind CSS CDN -->
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-
-  <!-- Leaflet 1.9.4 CSS & JS -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-
   <script>
     tailwind.config = {
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'Roboto', 'sans-serif'],
+            sans: ['"Pretendard Variable"', 'Pretendard', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'Roboto', '"Helvetica Neue"', '"Segoe UI"', '"Apple SD Gothic Neo"', '"Noto Sans KR"', '"Malgun Gothic"', 'sans-serif'],
           },
           screens: {
-            desktop: '960px',
-          },
-        },
-      },
+            'desk': '960px',
+          }
+        }
+      }
     };
   </script>
 
+  <!-- Leaflet CSS & JS (Zero API Keys) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
   <style>
-    /* 가로 스크롤바 숨김 */
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+
+    /* Hide scrollbar for horizontal pill strips */
     .no-scrollbar::-webkit-scrollbar {
       display: none;
     }
@@ -40,1698 +48,1307 @@
       scrollbar-width: none;
     }
 
-    /* Leaflet 커스텀 마커 & 팝업 */
-    .custom-marker-icon {
+    /* Custom numbered Leaflet markers */
+    .custom-num-marker {
       background: transparent;
       border: none;
     }
+    .marker-pin {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.35);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .marker-pin.active-pin {
+      transform: scale(1.25);
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.25), 0 4px 10px rgba(15, 23, 42, 0.4);
+      z-index: 999 !important;
+    }
+
+    /* Candidate dot markers */
+    .custom-cand-marker {
+      background: transparent;
+      border: none;
+    }
+    .cand-dot {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.92);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.3);
+      opacity: 0.88;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .cand-dot:hover {
+      transform: scale(1.35);
+      opacity: 1;
+    }
+
+    /* Leaflet Popup Styling */
     .leaflet-popup-content-wrapper {
-      border-radius: 16px;
-      box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.22), 0 4px 10px -4px rgba(15, 23, 42, 0.1);
-      padding: 2px;
-      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+      border-radius: 14px;
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.18), 0 4px 6px -2px rgba(15, 23, 42, 0.08);
+      padding: 0;
+      overflow: hidden;
     }
     .leaflet-popup-content {
       margin: 12px 14px;
+      font-family: "Pretendard Variable", Pretendard, sans-serif;
       line-height: 1.45;
+      min-width: 210px;
+      max-width: 265px;
     }
-    .leaflet-container {
-      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
-      background: #e2e8f0;
-      z-index: 10;
-    }
-
-    /* 지도 높이 전환 애니메이션 */
-    #map-wrapper {
-      transition: height 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    .leaflet-container a.leaflet-popup-close-button {
+      top: 8px;
+      right: 8px;
+      color: #64748b;
     }
 
-    /* 새로고침 회전 애니메이션 */
-    @keyframes spin {
-      to { transform: rotate(360deg); }
+    /* Timeline card highlight animation */
+    @keyframes cardPulse {
+      0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.4); }
+      70% { box-shadow: 0 0 0 8px rgba(37, 99, 235, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
     }
-    .animate-spin-fast {
-      animation: spin 0.7s linear infinite;
+    .card-highlighted {
+      border-color: #2563eb !important;
+      background-color: #eff6ff !important;
+      animation: cardPulse 0.9s ease-out;
+    }
+
+    /* Map container responsive height transitions */
+    .map-mobile-normal {
+      height: 38vh;
+      min-height: 240px;
+    }
+    .map-mobile-expanded {
+      height: 62vh;
+      min-height: 360px;
+    }
+    @media (min-width: 960px) {
+      .map-mobile-normal,
+      .map-mobile-expanded {
+        height: 100% !important;
+        min-height: 0;
+      }
     }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-900 antialiased selection:bg-blue-100 selection:text-blue-900">
+<body class="font-sans antialiased text-slate-900 bg-slate-50 flex flex-col min-h-screen desk:h-screen desk:overflow-hidden">
 
-  <!-- =====================================================================
-       상단 헤더 (제목, 실시간/백업 상태, 새로고침, 인원별 동선 토글)
-       ===================================================================== -->
-  <header id="app-header" class="bg-white border-b border-slate-200 sticky top-0 z-30">
-    <div class="max-w-[1600px] mx-auto px-3.5 sm:px-6 pt-2.5 pb-2 flex items-center justify-between gap-2">
-      <!-- 타이틀 -->
-      <div class="min-w-0 flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center text-base shadow-sm shrink-0">
-          ✈️
-        </div>
+  <!-- ==================== HEADER ==================== -->
+  <header class="bg-white border-b border-slate-200 z-30 shrink-0">
+    <div class="max-w-[1600px] mx-auto px-3.5 py-2.5 desk:px-5 desk:py-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <!-- Title & Subtitle -->
         <div class="min-w-0">
-          <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
-            제주 · 후쿠오카 가족 여행
-          </h1>
-          <p class="text-[11px] sm:text-xs text-slate-500 font-medium truncate">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg desk:text-xl font-bold tracking-tight text-slate-900 truncate">
+              제주·후쿠오카 가족 여행
+            </h1>
+            <!-- Live / Offline Status Badge -->
+            <span id="status-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+              오프라인 백업
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 mt-0.5 font-medium">
             2026.12.31 (목) – 2027.01.05 (화) · 5박 6일
           </p>
         </div>
-      </div>
 
-      <!-- 우측 컨트롤: 상태 배지 + 새로고침 + 인원별 동선 토글 -->
-      <div class="flex items-center gap-1.5 shrink-0">
-        <!-- 상태 배지 -->
-        <div class="relative">
-          <button
-            id="status-pill-btn"
-            type="button"
-            onclick="toggleStatusPopover()"
-            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition cursor-pointer"
-            title="데이터 연동 상태 안내"
-          >
-            <span id="status-dot" class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
-            <span id="status-text">오프라인 백업</span>
+        <!-- Right Action Controls -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <button id="btn-swimlane-toggle" type="button"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors border border-slate-200">
+            <span>인원별 동선</span>
+            <svg id="swimlane-chevron" class="w-3.5 h-3.5 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+            </svg>
           </button>
 
-          <!-- 상태 안내 팝오버 -->
-          <div
-            id="status-popover"
-            class="hidden absolute right-0 mt-2 w-72 sm:w-80 bg-white rounded-2xl shadow-xl border border-slate-200 p-3.5 z-50 text-xs text-slate-600 leading-relaxed"
-          >
-            <div class="flex items-center justify-between mb-1.5">
-              <span id="popover-title" class="font-extrabold text-slate-900">오프라인 백업 데이터 사용 중</span>
-              <button type="button" onclick="toggleStatusPopover(false)" class="text-slate-400 hover:text-slate-700 font-bold px-1 cursor-pointer">✕</button>
-            </div>
-            <p id="popover-desc">
-              현재 내장된 백업 일정을 표시 중입니다. Google 시트 우측 상단 <strong>[공유] → [링크가 있는 모든 사용자(뷰어)]</strong>로 설정하면 새로고침 시 실시간 시트 데이터가 자동 연동됩니다.
-            </p>
-            <div id="popover-meta" class="mt-2 pt-2 border-t border-slate-100 text-[11px] text-slate-400 font-mono truncate"></div>
-          </div>
+          <button id="btn-refresh" type="button" title="구글 시트에서 최신 일정 불러오기"
+            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 transition-colors border border-slate-200 shadow-sm">
+            <span id="refresh-icon" class="inline-block">↻</span>
+            <span>새로고침</span>
+          </button>
         </div>
-
-        <!-- 시트 새로고침 버튼 -->
-        <button
-          id="refresh-sheet-btn"
-          type="button"
-          onclick="fetchLiveSheetData(true)"
-          class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition active:scale-95 cursor-pointer"
-          title="Google 시트 새로고침"
-          aria-label="Google 시트 새로고침"
-        >
-          <span id="refresh-icon" class="text-sm font-bold leading-none">↻</span>
-        </button>
-
-        <!-- 인원별 동선 토글 -->
-        <button
-          id="toggle-swimlane-btn"
-          type="button"
-          class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
-          aria-expanded="false"
-        >
-          <span>인원별 동선</span>
-          <svg id="swimlane-chevron" class="w-3.5 h-3.5 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-          </svg>
-        </button>
       </div>
-    </div>
 
-    <!-- ===================================================================
-         접기/펼치기 가능한 인원별 동선 스윔레인 (모바일 기본 접힘)
-         =================================================================== -->
-    <div id="swimlane-panel" class="hidden border-t border-slate-100 bg-slate-50/90">
-      <div class="max-w-[1600px] mx-auto px-3.5 sm:px-6 py-2.5">
-        <div class="overflow-x-auto pb-0.5">
-          <div class="min-w-[540px] space-y-1.5">
-            <!-- 헤더 -->
-            <div class="grid grid-cols-[124px_repeat(5,1fr)] gap-1 text-[11px] font-bold text-slate-500 text-center">
-              <div class="text-left pl-1">구분</div>
-              <button type="button" onclick="selectDay('1')" class="py-0.5 rounded hover:bg-blue-50 hover:text-blue-600 transition cursor-pointer">12/31</button>
-              <button type="button" onclick="selectDay('2')" class="py-0.5 rounded hover:bg-emerald-50 hover:text-emerald-700 transition cursor-pointer">1/1–1/2</button>
-              <button type="button" onclick="selectDay('4')" class="py-0.5 rounded bg-amber-50 text-amber-700 hover:bg-amber-100 transition cursor-pointer">1/3</button>
-              <button type="button" onclick="selectDay('5')" class="py-0.5 rounded hover:bg-orange-50 hover:text-orange-600 transition cursor-pointer">1/4</button>
-              <button type="button" onclick="selectDay('6')" class="py-0.5 rounded hover:bg-orange-50 hover:text-orange-600 transition cursor-pointer">1/5</button>
-            </div>
-
-            <!-- 아빠·엄마·사위·아기 -->
-            <div class="grid grid-cols-[124px_repeat(5,1fr)] gap-1 items-center text-[11px]">
-              <div class="font-bold text-slate-700 flex items-center gap-1.5 pl-1 whitespace-nowrap">
-                <span class="w-2 h-2 rounded-full bg-blue-600 shrink-0"></span>
-                <span>아빠·엄마·사위·아기</span>
-              </div>
-              <button type="button" onclick="selectDay('1')" class="bg-blue-100 hover:bg-blue-200 text-blue-900 font-bold py-1 px-1.5 rounded-lg text-center whitespace-nowrap transition cursor-pointer">KUV→CJU</button>
-              <button type="button" onclick="selectDay('2')" class="bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-bold py-1 px-1.5 rounded-lg text-center whitespace-nowrap transition cursor-pointer">한림 3박</button>
-              <button type="button" onclick="selectDay('4')" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-1 px-1.5 rounded-lg text-center whitespace-nowrap transition cursor-pointer">CJU→KUV</button>
-              <div class="text-center text-slate-400 text-[11px] py-1 bg-slate-100 rounded-lg border border-dashed border-slate-200">-</div>
-              <div class="text-center text-slate-400 text-[11px] py-1 bg-slate-100 rounded-lg border border-dashed border-slate-200">-</div>
-            </div>
-
-            <!-- 첫째 -->
-            <div class="grid grid-cols-[124px_repeat(5,1fr)] gap-1 items-center text-[11px]">
-              <div class="font-bold text-slate-700 flex items-center gap-1.5 pl-1 whitespace-nowrap">
-                <span class="w-2 h-2 rounded-full bg-orange-600 shrink-0"></span>
-                <span>첫째</span>
-              </div>
-              <button type="button" onclick="selectDay('1')" class="bg-blue-100 hover:bg-blue-200 text-blue-900 font-bold py-1 px-1.5 rounded-lg text-center whitespace-nowrap transition cursor-pointer">KUV→CJU</button>
-              <button type="button" onclick="selectDay('2')" class="bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-bold py-1 px-1.5 rounded-lg text-center whitespace-nowrap transition cursor-pointer">한림 3박</button>
-              <button type="button" onclick="selectDay('4')" class="bg-orange-500 hover:bg-orange-600 text-white font-bold py-1 px-1.5 rounded-lg text-center whitespace-nowrap transition cursor-pointer">CJU→FUK</button>
-              <button type="button" onclick="selectDay('5')" class="bg-orange-100 hover:bg-orange-200 text-orange-900 font-bold py-1 px-1.5 rounded-lg text-center whitespace-nowrap transition cursor-pointer">후쿠오카</button>
-              <button type="button" onclick="selectDay('6')" class="bg-orange-600 hover:bg-orange-700 text-white font-bold py-1 px-1.5 rounded-lg text-center whitespace-nowrap transition cursor-pointer">FUK→CJJ</button>
-            </div>
-
-            <!-- 둘째 -->
-            <div class="grid grid-cols-[124px_repeat(5,1fr)] gap-1 items-center text-[11px]">
-              <div class="font-bold text-slate-700 flex items-center gap-1.5 pl-1 whitespace-nowrap">
-                <span class="w-2 h-2 rounded-full bg-purple-600 shrink-0"></span>
-                <span>둘째</span>
-              </div>
-              <button type="button" onclick="selectDay('1')" class="bg-purple-100 hover:bg-purple-200 text-purple-900 font-bold py-1 px-1.5 rounded-lg text-center whitespace-nowrap transition cursor-pointer">밤 CJJ→CJU</button>
-              <button type="button" onclick="selectDay('2')" class="bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-bold py-1 px-1.5 rounded-lg text-center whitespace-nowrap transition cursor-pointer">한림 3박</button>
-              <button type="button" onclick="selectDay('4')" class="bg-orange-500 hover:bg-orange-600 text-white font-bold py-1 px-1.5 rounded-lg text-center whitespace-nowrap transition cursor-pointer">CJU→FUK</button>
-              <button type="button" onclick="selectDay('5')" class="bg-orange-100 hover:bg-orange-200 text-orange-900 font-bold py-1 px-1.5 rounded-lg text-center whitespace-nowrap transition cursor-pointer">후쿠오카</button>
-              <button type="button" onclick="selectDay('6')" class="bg-orange-600 hover:bg-orange-700 text-white font-bold py-1 px-1.5 rounded-lg text-center whitespace-nowrap transition cursor-pointer">FUK→CJJ</button>
-            </div>
-          </div>
+      <!-- Collapsible Group Swimlane (인원별 동선) -->
+      <div id="swimlane-panel" class="hidden mt-3 pt-3 border-t border-slate-100">
+        <div class="overflow-x-auto no-scrollbar rounded-xl border border-slate-200 bg-slate-50/70">
+          <table class="w-full text-left border-collapse min-w-[600px] text-[11px] sm:text-xs">
+            <thead>
+              <tr class="bg-slate-100/90 text-slate-600 border-b border-slate-200">
+                <th class="py-2 px-2.5 font-bold w-36">인원 구성</th>
+                <th class="py-2 px-2 font-semibold text-center">12/31 (목)</th>
+                <th class="py-2 px-2 font-semibold text-center">1/1 (금)</th>
+                <th class="py-2 px-2 font-semibold text-center">1/2 (토)</th>
+                <th class="py-2 px-2 font-semibold text-center">1/3 (일)</th>
+                <th class="py-2 px-2 font-semibold text-center">1/4 (월)</th>
+                <th class="py-2 px-2 font-semibold text-center">1/5 (화)</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200/80 bg-white">
+              <tr>
+                <td class="py-2 px-2.5 font-bold text-blue-700 whitespace-nowrap">
+                  본진 4인
+                  <span class="block text-[10px] font-normal text-slate-500">아빠·엄마·사위·아기</span>
+                </td>
+                <td class="py-1.5 px-1.5 text-center">
+                  <span class="inline-block w-full py-1 px-1.5 rounded-md bg-blue-50 text-blue-700 font-medium border border-blue-100">KUV→제주</span>
+                </td>
+                <td colspan="2" class="py-1.5 px-1.5 text-center">
+                  <span class="inline-block w-full py-1 px-1.5 rounded-md bg-emerald-50 text-emerald-700 font-medium border border-emerald-100">한림 3박 (전원 합류)</span>
+                </td>
+                <td class="py-1.5 px-1.5 text-center">
+                  <span class="inline-block w-full py-1 px-1.5 rounded-md bg-blue-50 text-blue-700 font-medium border border-blue-100">→KUV 귀가</span>
+                </td>
+                <td class="py-1.5 px-1.5 text-center text-slate-300">—</td>
+                <td class="py-1.5 px-1.5 text-center text-slate-300">—</td>
+              </tr>
+              <tr>
+                <td class="py-2 px-2.5 font-bold text-orange-600 whitespace-nowrap">첫째</td>
+                <td class="py-1.5 px-1.5 text-center">
+                  <span class="inline-block w-full py-1 px-1.5 rounded-md bg-blue-50 text-blue-700 font-medium border border-blue-100">KUV→제주</span>
+                </td>
+                <td colspan="2" class="py-1.5 px-1.5 text-center">
+                  <span class="inline-block w-full py-1 px-1.5 rounded-md bg-emerald-50 text-emerald-700 font-medium border border-emerald-100">한림 3박</span>
+                </td>
+                <td class="py-1.5 px-1.5 text-center">
+                  <span class="inline-block w-full py-1 px-1.5 rounded-md bg-orange-50 text-orange-700 font-medium border border-orange-100">→후쿠오카</span>
+                </td>
+                <td class="py-1.5 px-1.5 text-center">
+                  <span class="inline-block w-full py-1 px-1.5 rounded-md bg-orange-50 text-orange-700 font-medium border border-orange-100">후쿠오카</span>
+                </td>
+                <td class="py-1.5 px-1.5 text-center">
+                  <span class="inline-block w-full py-1 px-1.5 rounded-md bg-orange-50 text-orange-700 font-medium border border-orange-100">→CJJ 귀가</span>
+                </td>
+              </tr>
+              <tr>
+                <td class="py-2 px-2.5 font-bold text-purple-700 whitespace-nowrap">둘째</td>
+                <td class="py-1.5 px-1.5 text-center">
+                  <span class="inline-block w-full py-1 px-1.5 rounded-md bg-purple-50 text-purple-700 font-medium border border-purple-100">밤 CJJ→제주</span>
+                </td>
+                <td colspan="2" class="py-1.5 px-1.5 text-center">
+                  <span class="inline-block w-full py-1 px-1.5 rounded-md bg-emerald-50 text-emerald-700 font-medium border border-emerald-100">한림 3박</span>
+                </td>
+                <td class="py-1.5 px-1.5 text-center">
+                  <span class="inline-block w-full py-1 px-1.5 rounded-md bg-orange-50 text-orange-700 font-medium border border-orange-100">→후쿠오카</span>
+                </td>
+                <td class="py-1.5 px-1.5 text-center">
+                  <span class="inline-block w-full py-1 px-1.5 rounded-md bg-orange-50 text-orange-700 font-medium border border-orange-100">후쿠오카</span>
+                </td>
+                <td class="py-1.5 px-1.5 text-center">
+                  <span class="inline-block w-full py-1 px-1.5 rounded-md bg-orange-50 text-orange-700 font-medium border border-orange-100">→CJJ 귀가</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </div>
 
-    <!-- ===================================================================
-         필터 바 (날짜 탭 + 인원 필터 + 후보 장소 토글)
-         =================================================================== -->
-    <div class="border-t border-slate-100 bg-white">
-      <div class="max-w-[1600px] mx-auto px-3.5 sm:px-6 py-2 flex flex-col gap-2">
-        <div class="flex flex-col desktop:flex-row desktop:items-center desktop:justify-between gap-2">
-          <!-- 날짜 탭 -->
-          <div id="day-tabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
-
-          <!-- 인원 필터 + 후보 장소 토글 -->
-          <div class="flex items-center justify-between desktop:justify-end gap-2 overflow-x-auto no-scrollbar">
-            <div id="member-filters" class="flex items-center gap-1.5 shrink-0"></div>
-            <div class="h-4 w-px bg-slate-200 shrink-0 hidden sm:block"></div>
-            <button
-              id="candidate-toggle-btn"
-              type="button"
-              onclick="toggleCandidates()"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 shadow-sm whitespace-nowrap transition active:scale-95 shrink-0 cursor-pointer"
-            >
-              <span>📍 후보 장소</span>
-              <span id="candidate-count-badge" class="px-1.5 py-0.2 rounded-full bg-slate-100 text-slate-600 text-[10px]">0</span>
-            </button>
-          </div>
+    <!-- ==================== FILTER BAR ==================== -->
+    <div class="border-t border-slate-100 bg-slate-50/80">
+      <div class="max-w-[1600px] mx-auto px-3.5 py-2 desk:px-5 flex flex-col gap-2">
+        <!-- Row 1: Dynamic Day Tabs -->
+        <div id="day-tabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <!-- Populated dynamically -->
         </div>
 
-        <!-- 후보 장소 활성화 시 범례 & 카테고리 필터 -->
-        <div id="candidate-subfilter-bar" class="hidden items-center gap-1.5 overflow-x-auto no-scrollbar pt-1 border-t border-slate-100">
-          <span class="text-[11px] font-bold text-slate-400 mr-1 shrink-0">후보 분류:</span>
-          <div id="candidate-category-pills" class="flex items-center gap-1.5"></div>
+        <!-- Row 2: Group Filter Chips + Candidate Toggle -->
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div id="group-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <button data-group="ALL" class="group-chip px-2.5 py-1 rounded-full text-xs font-semibold transition-all border">전체 인원</button>
+            <button data-group="본진" class="group-chip px-2.5 py-1 rounded-full text-xs font-semibold transition-all border">본진 4인</button>
+            <button data-group="첫째" class="group-chip px-2.5 py-1 rounded-full text-xs font-semibold transition-all border">첫째</button>
+            <button data-group="둘째" class="group-chip px-2.5 py-1 rounded-full text-xs font-semibold transition-all border">둘째</button>
+          </div>
+
+          <button id="btn-candidates" type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border transition-all bg-white text-slate-600 border-slate-300 hover:bg-slate-100 shrink-0">
+            <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+            <span id="candidate-btn-label">후보 장소 (0)</span>
+          </button>
+        </div>
+
+        <!-- Candidate Legend Strip (Hidden when Candidate mode is OFF) -->
+        <div id="candidate-legend" class="hidden flex items-center gap-3 flex-wrap text-[11px] text-slate-600 pt-1 border-t border-slate-200/70">
+          <span class="font-semibold text-slate-700">후보 범례:</span>
+          <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#f59e0b]"></span>식당</span>
+          <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#0d9488]"></span>카페</span>
+          <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#9333ea]"></span>관광/체험</span>
+          <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#64748b]"></span>숙소</span>
+          <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#ec4899]"></span>쇼핑</span>
         </div>
       </div>
     </div>
   </header>
 
-  <!-- =====================================================================
-       메인 레이아웃:
-       - 모바일(< 960px): 상단 고정 지도 + 하단 타임라인
-       - 데스크톱(>= 960px): 좌측 스크롤 타임라인(440px) + 우측 고정 전체 지도
-       ===================================================================== -->
-  <main class="max-w-[1600px] mx-auto flex flex-col desktop:flex-row-reverse">
+  <!-- ==================== MAIN SPLIT CONTENT ==================== -->
+  <main class="flex-1 flex flex-col desk:flex-row desk:overflow-hidden max-w-[1600px] w-full mx-auto">
 
-    <!-- 지도 영역 (모바일 상단 / 데스크톱 우측) -->
-    <section
-      id="map-wrapper"
-      class="w-full desktop:flex-1 h-[38vh] desktop:h-[calc(100vh-112px)] desktop:sticky desktop:top-[112px] z-20 bg-slate-200 border-b desktop:border-b-0 desktop:border-l border-slate-200 relative shrink-0"
-    >
-      <div id="map" class="w-full h-full"></div>
+    <!-- LEFT / TOP: MAP PANE (55% on desktop, sticky top on mobile) -->
+    <section id="map-section" class="sticky top-0 z-20 w-full desk:w-[55%] desk:h-full desk:static shrink-0 bg-slate-200 border-b desk:border-b-0 desk:border-r border-slate-200 transition-all duration-200 map-mobile-normal relative">
+      <div id="map" class="w-full h-full z-10"></div>
 
-      <!-- 우측 상단: 3종 지도 타일 전환 (기본 지도 | OSM | 위성) & 권역 배지 -->
-      <div class="absolute top-2.5 right-2.5 z-[400] flex flex-col items-end gap-1.5">
-        <div class="inline-flex items-center bg-white/95 backdrop-blur-md p-1 rounded-xl shadow-md border border-slate-200/90">
-          <button
-            id="tile-btn-esri"
-            type="button"
-            onclick="switchTileLayer('esri')"
-            class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-900 text-white transition cursor-pointer"
-          >
-            기본 지도
-          </button>
-          <button
-            id="tile-btn-osm"
-            type="button"
-            onclick="switchTileLayer('osm')"
-            class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-600 hover:bg-slate-100 transition cursor-pointer"
-          >
-            OSM
-          </button>
-          <button
-            id="tile-btn-sat"
-            type="button"
-            onclick="switchTileLayer('sat')"
-            class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-600 hover:bg-slate-100 transition cursor-pointer"
-          >
-            위성
-          </button>
-        </div>
-
-        <div id="region-badge" class="px-2.5 py-1 rounded-full text-[11px] font-bold shadow-sm backdrop-blur-md border">
-          🇰🇷 한국 · 네이버 지도 연동
-        </div>
+      <!-- Top-Right: 3-Layer Segmented Tile Switcher -->
+      <div class="absolute top-2.5 right-2.5 z-[400] bg-white/95 backdrop-blur-sm p-1 rounded-xl shadow-md border border-slate-200/90 flex items-center gap-0.5 text-[11px] font-semibold">
+        <button data-layer="esri_street" class="tile-btn px-2.5 py-1 rounded-lg transition-colors bg-slate-900 text-white">기본 지도</button>
+        <button data-layer="osm" class="tile-btn px-2.5 py-1 rounded-lg transition-colors text-slate-600 hover:bg-slate-100">OSM</button>
+        <button data-layer="esri_sat" class="tile-btn px-2.5 py-1 rounded-lg transition-colors text-slate-600 hover:bg-slate-100">위성</button>
       </div>
 
-      <!-- 좌측 하단: 빠른 줌 버튼 (전체 보기 / 제주 / 후쿠오카) -->
-      <div
-        id="quick-zoom-controls"
-        class="absolute bottom-2.5 left-2.5 z-[400] flex items-center gap-1 bg-white/95 backdrop-blur-md p-1 rounded-xl shadow-md border border-slate-200/90"
-      >
-        <button type="button" onclick="quickZoom('all')" class="px-2 py-1 rounded-lg text-[11px] font-bold text-slate-700 hover:bg-slate-100 transition cursor-pointer">전체 보기</button>
-        <button type="button" onclick="quickZoom('jeju')" class="px-2 py-1 rounded-lg text-[11px] font-bold text-blue-700 hover:bg-blue-50 transition cursor-pointer">제주</button>
-        <button id="quick-zoom-fuk-btn" type="button" onclick="quickZoom('fukuoka')" class="px-2 py-1 rounded-lg text-[11px] font-bold text-orange-700 hover:bg-orange-50 transition cursor-pointer">후쿠오카</button>
+      <!-- Bottom-Left: Quick Zoom Buttons (Shown dynamically when bounding box is wide) -->
+      <div id="quick-zoom-bar" class="hidden absolute bottom-3 left-2.5 z-[400] flex items-center gap-1.5 flex-wrap">
+        <button id="zoom-fit-all" type="button" class="px-2.5 py-1.5 rounded-lg bg-white/95 hover:bg-white text-slate-800 text-[11px] font-bold shadow-md border border-slate-200/90 backdrop-blur-sm">
+          전체 보기
+        </button>
+        <button id="zoom-jeju" type="button" class="px-2.5 py-1.5 rounded-lg bg-white/95 hover:bg-white text-emerald-700 text-[11px] font-bold shadow-md border border-slate-200/90 backdrop-blur-sm">
+          제주 확대
+        </button>
+        <button id="zoom-fukuoka" type="button" class="px-2.5 py-1.5 rounded-lg bg-white/95 hover:bg-white text-orange-700 text-[11px] font-bold shadow-md border border-slate-200/90 backdrop-blur-sm">
+          후쿠오카 확대
+        </button>
       </div>
 
-      <!-- 모바일 전용 지도 높이 토글 -->
-      <button
-        id="mobile-map-toggle"
-        type="button"
-        class="desktop:hidden absolute bottom-2.5 right-2.5 z-[400] px-3 py-1.5 rounded-xl bg-white/95 backdrop-blur-md text-[11px] font-bold text-slate-800 shadow-md border border-slate-200/90 active:scale-95 transition cursor-pointer"
-      >
-        ↕ 지도 크게
+      <!-- Bottom-Right (Mobile Only): Expand/Collapse Map Height Button -->
+      <button id="btn-map-resize" type="button"
+        class="desk:hidden absolute bottom-3 right-2.5 z-[400] px-3 py-1.5 rounded-lg bg-slate-900/90 text-white text-[11px] font-bold shadow-md backdrop-blur-sm active:scale-95 transition-transform">
+        지도 크게
       </button>
     </section>
 
-    <!-- 타임라인 영역 (모바일 하단 / 데스크톱 좌측 440px) -->
-    <section class="w-full desktop:w-[440px] desktop:shrink-0 bg-slate-50 min-h-[62vh] px-3.5 sm:px-5 py-4 pb-24">
-      <div id="timeline-header" class="mb-3.5"></div>
-      <div id="timeline-list" class="space-y-2.5"></div>
-    </section>
+    <!-- RIGHT / BOTTOM: TIMELINE PANE (45% on desktop, scrollable) -->
+    <section id="timeline-section" class="flex-1 desk:w-[45%] desk:h-full desk:overflow-y-auto bg-slate-50 px-3.5 py-4 desk:px-5 desk:py-5">
+      <div id="timeline-summary" class="flex items-center justify-between mb-3 text-xs text-slate-500">
+        <span id="summary-count" class="font-semibold text-slate-700">일정 불러오는 중...</span>
+        <span class="text-[11px]">카드를 누르면 지도로 이동합니다</span>
+      </div>
 
+      <div id="timeline-list" class="space-y-3 pb-10">
+        <!-- Timeline cards rendered here -->
+      </div>
+    </section>
   </main>
 
+  <!-- Toast Notification (Replaces alert) -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[1000] px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-xl opacity-0 pointer-events-none transition-opacity duration-200">
+  </div>
+
   <script>
-    // =========================================================================
-    // 1. Google Sheets 연동 설정 (URL 파라미터로 다른 여행에도 재사용 가능)
-    //    예: ?id=SHEET_ID&itineraryTab=Itinerary&placesTab=Jeju%20Places
-    // =========================================================================
-    const DEFAULT_SHEET_ID = '1tdgbCPgwILlStYPcqeyilqdW3CknjRlCstLZZSedRXk';
-    const DEFAULT_ITINERARY_TAB = 'Itinerary';
-    const DEFAULT_PLACES_TAB = 'Jeju Places';
+    (function () {
+      'use strict';
 
-    const urlParams = new URLSearchParams(window.location.search);
-    const ACTIVE_SHEET_ID = urlParams.get('id') || DEFAULT_SHEET_ID;
-    const ACTIVE_ITINERARY_TAB = urlParams.get('itineraryTab') || DEFAULT_ITINERARY_TAB;
-    const ACTIVE_PLACES_TAB = urlParams.get('placesTab') || DEFAULT_PLACES_TAB;
+      // =========================================================================
+      // 1. CONFIGURATION & URL PARAMS
+      // =========================================================================
+      const DEFAULT_SHEET_ID = '1tdgbCPgwILlStYPcqeyilqdW3CknjRlCstLZZSedRXk';
+      const urlParams = new URLSearchParams(window.location.search);
+      const SHEET_ID = urlParams.get('id') || DEFAULT_SHEET_ID;
+      const ITINERARY_TAB = urlParams.get('itinerary') || 'Itinerary';
+      const PLACES_TAB = urlParams.get('places') || 'Places';
 
-    // =========================================================================
-    // 2. 내장 오프라인 백업 데이터 (23개 일정 + 56개 장소)
-    //    실명·예약번호 없이 가족 호칭(아빠·엄마·첫째·둘째·사위·아기)만 사용합니다.
-    // =========================================================================
-    const FALLBACK_ITINERARY = [
-      // --- Day 1 (12/31 목) ---
-      {
-        id: 'd1-1',
-        day: '1',
-        date: '2026-12-31',
-        time: '오전',
-        title: '군산(KUV) 출발 → 제주(CJU)',
-        place_name: '군산공항',
-        groups: ['본진', '첫째'],
-        transport: 'flight',
-        transit_note: '✈️ 항공 1시간 (진에어 LJ7825 · 09:30→10:30 참고)',
-        memo: '아빠·엄마·첫째·사위·아기 이동 (출발 30분 전 수속 마감, 신분증 지참)',
-        country: 'KR',
-        lat: 35.9038,
-        lng: 126.6158,
-        map_query: '군산공항',
-        hours: '',
-      },
-      {
-        id: 'd1-2',
-        day: '1',
-        date: '2026-12-31',
-        time: '09:00 ~ 09:50',
-        title: '제주공항 도착 & 렌터카 인수',
-        place_name: '해피렌트카',
-        groups: ['본진', '첫째'],
-        transport: 'ground',
-        transit_note: '🚌 공항 셔틀 이동',
-        memo: '해피렌트카 인수 (계약/운전: 아빠) · 항공 도착 시각과 연동 확인 필요',
-        country: 'KR',
-        lat: 33.5030,
-        lng: 126.4840,
-        map_query: '해피렌트카 제주',
-        hours: '07:30 – 21:00',
-      },
-      {
-        id: 'd1-3',
-        day: '1',
-        date: '2026-12-31',
-        time: '10:00 ~ 11:00',
-        title: '아점: 룡천 왕갈비탕',
-        place_name: '룡천왕갈비탕',
-        groups: ['본진', '첫째'],
-        transport: 'ground',
-        transit_note: '🚗 차량 약 15분',
-        memo: '제주시 오라일동 · 일요일 휴무, 목요일 정상 영업',
-        country: 'KR',
-        lat: 33.4893,
-        lng: 126.5125,
-        map_query: '룡천왕갈비탕 제주',
-        hours: '09:00 – 21:00',
-      },
-      {
-        id: 'd1-4',
-        day: '1',
-        date: '2026-12-31',
-        time: '11:20 ~ 12:30',
-        title: '마미포유 방문',
-        place_name: '마미포유',
-        groups: ['본진', '첫째'],
-        transport: 'ground',
-        transit_note: '🚗 차량 약 20분',
-        memo: '제주시 해안동 · 우유/유제품 체험 및 간식',
-        country: 'KR',
-        lat: 33.4573,
-        lng: 126.4628,
-        map_query: '마미포유 제주',
-        hours: '10:00 – 19:00',
-      },
-      {
-        id: 'd1-5',
-        day: '1',
-        date: '2026-12-31',
-        time: '13:00 ~ 14:15',
-        title: '늦은 점심: 도두해녀의집',
-        place_name: '도두해녀의집',
-        groups: ['본진', '첫째'],
-        transport: 'ground',
-        transit_note: '🚗 차량 약 20분',
-        memo: '오후 3:30 브레이크타임 전 식사 필수',
-        country: 'KR',
-        lat: 33.5065,
-        lng: 126.4673,
-        map_query: '도두해녀의집',
-        hours: '10:00 – 20:30 (브레이크타임 15:30–17:00)',
-      },
-      {
-        id: 'd1-6',
-        day: '1',
-        date: '2026-12-31',
-        time: '14:40 ~ 15:40',
-        title: '카페 휴식: 마마롱',
-        place_name: '마마롱',
-        groups: ['본진', '첫째'],
-        transport: 'ground',
-        transit_note: '🚗 차량 약 25분',
-        memo: '애월읍 평화로 · 디저트/커피 휴식',
-        country: 'KR',
-        lat: 33.4488,
-        lng: 126.4160,
-        map_query: '제주 마마롱',
-        hours: '10:00 – 18:00',
-      },
-      {
-        id: 'd1-7',
-        day: '1',
-        date: '2026-12-31',
-        time: '16:00 ~ 17:40',
-        title: '실내 키즈파크: 아르떼 키즈파크 제주',
-        place_name: '아르떼 키즈파크 제주',
-        groups: ['본진', '첫째'],
-        transport: 'ground',
-        transit_note: '🚗 차량 약 20분',
-        memo: '애월읍 월각로 · 아기 실내 놀이 시간',
-        country: 'KR',
-        lat: 33.3965,
-        lng: 126.3452,
-        map_query: '아르떼 키즈파크 제주',
-        hours: '10:00 – 19:00',
-      },
-      {
-        id: 'd1-8',
-        day: '1',
-        date: '2026-12-31',
-        time: '18:10 ~ 19:20',
-        title: '저녁: 논짓물식당',
-        place_name: '논짓물식당',
-        groups: ['본진', '첫째'],
-        transport: 'ground',
-        transit_note: '🚗 차량 약 30분',
-        memo: '제주시 용담이동 · 네이버 예약 가능',
-        country: 'KR',
-        lat: 33.5059,
-        lng: 126.5062,
-        map_query: '논짓물식당 용담',
-        hours: '10:00 – 21:00',
-      },
-      {
-        id: 'd1-9',
-        day: '1',
-        date: '2026-12-31',
-        time: '19:50 ~ 20:30',
-        title: '장보기: 한림농협 하나로마트',
-        place_name: '한림농협 하나로마트',
-        groups: ['본진', '첫째'],
-        transport: 'ground',
-        transit_note: '🚗 차량 약 30분',
-        memo: '오후 9:30 마감 · 생수·아기 간식·아침거리 구매',
-        country: 'KR',
-        lat: 33.4136,
-        lng: 126.2651,
-        map_query: '한림농협 하나로마트',
-        hours: '08:00 – 21:30',
-      },
-      {
-        id: 'd1-10',
-        day: '1',
-        date: '2026-12-31',
-        time: '20:40',
-        title: '체크인: 한림리조트',
-        place_name: '한림리조트',
-        groups: ['본진', '첫째'],
-        transport: 'ground',
-        transit_note: '🚗 차량 약 10분',
-        memo: '짐 정리 및 냉장 보관 · 1층 GS25 24시간, 일회용 세면도구 지참',
-        country: 'KR',
-        lat: 33.3976,
-        lng: 126.2408,
-        map_query: '제주 한림리조트',
-        hours: '체크인 15:00 / 체크아웃 11:00',
-      },
-      {
-        id: 'd1-11',
-        day: '1',
-        date: '2026-12-31',
-        time: '21:20 ~',
-        title: '야식: 지픈오뎅바',
-        place_name: '지픈오뎅바',
-        groups: ['본진', '첫째'],
-        transport: 'ground',
-        transit_note: '🚶 차량/도보 약 5분',
-        memo: '한림 숙소 근처 이자카야 · 네이버 예약 가능',
-        country: 'KR',
-        lat: 33.4046,
-        lng: 126.2561,
-        map_query: '지픈오뎅바 한림',
-        hours: '18:00 – 01:00',
-      },
-      {
-        id: 'd1-12',
-        day: '1',
-        date: '2026-12-31',
-        time: '밤',
-        title: '둘째 청주(CJJ) 출발 → 제주 합류',
-        place_name: '청주국제공항',
-        groups: ['둘째'],
-        transport: 'flight',
-        transit_note: '✈️ 항공 약 1시간 10분',
-        memo: '청주 출발 후 제주 도착하여 한림리조트 합류 (편명/시각 추후 반영)',
-        country: 'KR',
-        lat: 36.7166,
-        lng: 127.4991,
-        map_query: '청주국제공항',
-        hours: '',
-      },
+      // =========================================================================
+      // 2. EMBEDDED OFFLINE FALLBACK DATA (57 Places, 35 Itinerary Items)
+      // =========================================================================
+      const FALLBACK_PLACES_RAW = [
+        ['논짓물식당', '논짓물식당', 'Dining', '향토음식', 'Jeju City', '935-17 Yongdam 2-dong, Jeju-si', '', '', '네이버 예약 가능', 33.5096, 126.5050, 'KR'],
+        ['계절식', 'Gyejeolsig', 'Dining', '백반,가정식', 'Namwon', '83 Gongcheonpo-ro, Namwon-eup', '월~수,금~토 11:30-20:30 (목·일 휴무)', '', '', 33.2683, 126.6435, 'KR'],
+        ['호월', 'Howol', 'Cafe & Bakery', '차', 'Namwon', '418-11 Namhan-ro, Namwon-eup', '화~일 14:00-18:00 (월 휴무)', '010-5054-5272', '네이버 예약 가능 · 중앙 유리건물', 33.3142, 126.7165, 'KR'],
+        ['젤라떼리아섬', '젤라떼리아섬(Gelateria Sum)', 'Cafe & Bakery', '아이스크림', 'Jocheon / Gujwa', '422-2 Bijarim-ro, Jocheon-eup', '매일 11:00-18:00', '050-71368-6808', '', 33.4438, 126.6788, 'KR'],
+        ['호루의한끼', '호루의 한끼', 'Dining', '한식', 'Jungmun / Seogwipo', '1989-2 Yeongcheon-dong, Seogwipo-si', '화~일 08:00-15:00 (월 휴무)', '', '', 33.2798, 126.5882, 'KR'],
+        ['우림일식', '우림일식', 'Dining', '일식당', 'Jeju City', '905-14 Nohyeong-dong, Jeju-si', '월~토 11:30-15:00, 16:30/17:00-22:00 (일 휴무)', '064-748-0748', '', 33.4856, 126.4793, 'KR'],
+        ['뽀로로앤타요 테마파크 제주', 'Pororo & Tayo Theme Park Jeju', 'Activity & Sightseeing', '키즈카페,실내놀이터', 'Daejeong / Andeok', '269 Byeongak-ro, Andeok-myeon', '매일 10:00-18:00', '064-742-8555', '', 33.3016, 126.3578, 'KR'],
+        ['다소니', 'Dasoni', 'Cafe & Bakery', '차', 'Jeju City', '24 Onam-ro 6-gil, Jeju-si', '월~토 11:00-15:00, 17:00-20:00 (일 휴무)', '064-752-5533', '엄마 스타일', 33.4892, 126.5177, 'KR'],
+        ['베롱혼디', '베롱혼디 Beronghondi', 'Cafe & Bakery', '카페,디저트', 'Daejeong / Andeok', '77 Seosamjung-ro, Daejeong-eup', '', '050-71356-1953', '구글 지도상 임시 휴업 표시 — 방문 전 확인 필요', 33.2295, 126.2564, 'KR'],
+        ['도치돌알파카목장', 'Dochidol Ranch', 'Activity & Sightseeing', '동물원', 'Aewol', '98-1 Napeup-ri, Aewol-eup', '매일 09:00-17:30', '010-3382-6909', '', 33.4479, 126.3372, 'KR'],
+        ['제주스시호타루', '제주스시호타루', 'Dining', '초밥,롤', 'Aewol', '24-11 Aewol-ro 1-gil, Aewol-eup', '수 휴무 · 11:00-20:30', '064-799-2956', '3층 · 네이버 예약/주문 가능', 33.4628, 126.3106, 'KR'],
+        ['9.81파크 제주', '9.81 Park Jeju', 'Activity & Sightseeing', '관람,체험', 'Aewol', '880-24 Cheondeok-ro, Aewol-eup', '매일 09:00-18:00', '1833-9810', '', 33.3905, 126.3666, 'KR'],
+        ['어승생악', 'Eoseungsaengak Trail', 'Activity & Sightseeing', '오름', 'Jeju City', 'San 220-13 Haean-dong, Jeju-si', '매일 05:00-17:00', '064-713-9950', '눈썰매', 33.3941, 126.4947, 'KR'],
+        ['무릉소운 더 테이블', '무릉소운 더 테이블', 'Dining', '이탈리아음식', 'Daejeong / Andeok', '26-20 Mureungjeonji-ro 35beon-gil, Daejeong-eup', '수~일 10:30-16:00 (월·화 휴무)', '010-8886-2435', '', 33.2752, 126.2248, 'KR'],
+        ['틈새식당', '틈새식당', 'Dining', '한정식', 'Jungmun / Seogwipo', '6 Cheonjeyeon-ro 207beon-gil, Jungmun-dong', '매일 11:00-21:00', '064-738-3266', '현 매장 2026.12.31까지만 영업 후 1월 이전 예정', 33.2512, 126.4227, 'KR'],
+        ['지픈오뎅바', '지픈오뎅바', 'Dining', '이자카야', 'Hallim', '16 Ongpo 7-gil, Hallim-eup', '', '', '네이버 예약/주문 가능', 33.4050, 126.2557, 'KR'],
+        ['하르방밀면 노형점', 'Hareubang Milmyeon', 'Dining', '국수', 'Jeju City', '67 Sudeok 9-gil, Jeju-si', '매일 11:00-20:00', '064-712-5000', '', 33.4864, 126.4806, 'KR'],
+        ['포크80 제주공항점', '포크80 제주공항점', 'Dining', '육류,고기요리', 'Jeju City', '37-1 Noyeon-ro, Jeju-si', '매일 11:30-23:30', '070-4647-1225', '네이버 예약 가능', 33.4883, 126.4886, 'KR'],
+        ['진정제주', '진정 제주', 'Dining', '일식당', 'Jeju City', '17 Seosa-ro 11-gil, Jeju-si', '매일 11:30-20:00', '', '', 33.5048, 126.5184, 'KR'],
+        ['룡천왕갈비탕', 'Ryongcheon Wang Galbi-tang', 'Dining', '갈비탕', 'Jeju City', '2446 Ora 1-dong, Jeju-si', '월~토 09:00-20:00 (일 휴무)', '064-753-5565', '', 33.4940, 126.5126, 'KR'],
+        ['제주돌문화공원', 'Jeju Stone Park', 'Activity & Sightseeing', '자연공원', 'Jocheon / Gujwa', '2023 Namjo-ro, Jocheon-eup', '화~일 09:00-18:00 (월 휴무)', '064-710-7764', '', 33.4494, 126.6594, 'KR'],
+        ['바람에스치운다', '바람에스치운다', 'Dining', '한식', 'Jocheon / Gujwa', '368-6 Hado-ri, Gujwa-eup', '화 휴무 · 11:00-15:00, 17:00-19:00', '050-71396-6077', '', 33.5162, 126.8856, 'KR'],
+        ['파더스가든', 'Father\'s Garden', 'Activity & Sightseeing', '관람,체험', 'Daejeong / Andeok', '44-33 Byeongak-ro, Andeok-myeon', '매일 09:00-18:00', '070-8861-8899', '', 33.2977, 126.3519, 'KR'],
+        ['제주아리온승마장', 'Arion Horse Riding', 'Activity & Sightseeing', '승마장', 'Daejeong / Andeok', '1391 Donggwang-ri, Andeok-myeon', '화~일 09:30-17:00 (월 휴무)', '064-792-2016', '', 33.3082, 126.3422, 'KR'],
+        ['제주온쉼', 'Jeju On Shim', 'Activity & Sightseeing', '목욕탕,사우나', 'Jocheon / Gujwa', '17 Jocheon 3-gil, Jocheon-eup', '화 휴무 · 10:00-17:00', '064-783-4758', '', 33.5396, 126.6345, 'KR'],
+        ['1100고지습지', '1100 Highland Wetland', 'Activity & Sightseeing', '자연명소', 'Jungmun / Seogwipo', 'San 1-1 Jungmun-dong, Seogwipo-si', '', '', '', 33.3576, 126.4628, 'KR'],
+        ['어린왕자감귤밭', '어린왕자 감귤', 'Cafe & Bakery', '카페,디저트', 'Daejeong / Andeok', '45-1 Chusa-ro 36beon-gil, Daejeong-eup', '매일 10:00-20:00', '010-9545-1605', '', 33.2494, 126.2797, 'KR'],
+        ['지환이네 밥집', '지환이네밥집', 'Dining', '한식', 'Jocheon / Gujwa', '38 Songdang 6-gil, Gujwa-eup', '', '', '1층', 33.4671, 126.7848, 'KR'],
+        ['한림리조트', 'Hallim Resort', 'Lodging', '콘도,리조트', 'Hallim', '5083-5 Iljuseo-ro, Hallim-eup', '체크인 15:00 / 체크아웃 11:00', '064-796-8231', '제주 3박 숙소 (12/31~1/3)', 33.3894, 126.2356, 'KR'],
+        ['제주명품쑥보리빵', '제주명품쑥빵보리빵', 'Cafe & Bakery', '베이커리', 'Jeju City', '2 Ujeong-ro, Jeju-si', '월~토 07:00-20:00 (일 휴무)', '064-711-2462', '', 33.4926, 126.4337, 'KR'],
+        ['마마롱', 'ma marron', 'Cafe & Bakery', '카페,디저트', 'Aewol', '2783 Pyeonghwa-ro, Aewol-eup', '화~일 10:00-18:00 (월 휴무)', '064-747-1074', '', 33.4437, 126.4184, 'KR'],
+        ['보름숲 서귀포중문점', 'Boreumsup', 'Dining', '돼지고기구이', 'Jungmun / Seogwipo', '255 1100-ro, Hoesu-dong', '12:00-14:30, 16:30-21:00 (라스트오더 20:00)', '050-71484-1041', '', 33.2708, 126.4342, 'KR'],
+        ['태광식당', '태광식당', 'Dining', '한식', 'Jeju City', '142 Tapdong-ro, Jeju-si', '월~토 10:30-22:00 (일 휴무)', '064-751-1071', '', 33.5163, 126.5290, 'KR'],
+        ['마미포유', '마미포유', 'Cafe & Bakery', '우유,유제품', 'Jeju City', '1782-1 Haean-dong, Jeju-si', '매일 10:00-18:00', '064-900-3330', '', 33.4611, 126.4539, 'KR'],
+        ['돈향기', 'Donhyanggi', 'Dining', '돼지고기구이', 'Jeju City', '30 Gwandeok-ro 15-gil, Geonip-dong', '매일 11:00-22:40', '064-724-0228', '네이버 예약 가능', 33.5150, 126.5255, 'KR'],
+        ['협재해수욕장', 'Hyeopjae Beach', 'Activity & Sightseeing', '해수욕장,해변', 'Hallim', '329-10 Hallim-ro, Hallim-eup', '24시간 개방', '', '', 33.3941, 126.2397, 'KR'],
+        ['솔지식당', '솔지식당', 'Dining', '돼지고기구이', 'Jeju City', '88 Wollang-ro, Nohyeong-dong', '평일 12:00-21:40 / 주말 17:00-21:40', '064-749-0349', '', 33.4892, 126.4730, 'KR'],
+        ['천지연폭포', 'Cheonjiyeon Waterfall', 'Activity & Sightseeing', '폭포', 'Jungmun / Seogwipo', '2-15 Namseongjung-ro, Seogwipo-si', '', '064-733-1528', '', 33.2469, 126.5544, 'KR'],
+        ['AVA 아바', '아마 AMA', 'Cafe & Bakery', '초콜릿전문점', 'Aewol', '2 Aewolhang-ro, Aewol-eup', '매일 10:00-18:00', '', '구글 지도상 구 상호명 \'아마 AMA\' 등록', 33.4660, 126.3220, 'KR'],
+        ['버터모닝', 'Butter Morning', 'Cafe & Bakery', '베이커리', 'Aewol', '279 Hagwang-ro, Aewol-eup', '화~금 10:30-14:30 (토~월 휴무)', '064-712-0461', '토~월 휴무 주의', 33.4423, 126.3647, 'KR'],
+        ['말로나카페', 'MALONA CAFE', 'Cafe & Bakery', '브런치', 'Hallim', '28 Gwideok 11-gil, Hallim-eup', '수 휴무 · 07:30-16:00', '050-71339-4868', '', 33.4418, 126.2839, 'KR'],
+        ['도두해녀의집', '도두해녀의집', 'Dining', '한식', 'Jeju City', '16 Doduhang-gil, Jeju-si', '매일 10:00-15:30, 17:00-20:00', '', '', 33.5063, 126.4658, 'KR'],
+        ['물영아리', '물영아리오름', 'Activity & Sightseeing', '오름', 'Namwon', 'San 188 Sumang-ri, Namwon-eup', '', '064-728-6200', '', 33.3688, 126.6934, 'KR'],
+        ['WE호텔 제주', 'WE Hotel Jeju', 'Lodging', '호텔', 'Jungmun / Seogwipo', '453-95 1100-ro, Seogwipo-si', '24시간', '064-730-1200', '', 33.2856, 126.4408, 'KR'],
+        ['더 그랜드 섬오름', 'The Grand Sumorum', 'Lodging', '호텔', 'Jungmun / Seogwipo', '118 Maksukpo-ro, Seogwipo-si', '24시간', '064-800-7200', '', 33.2371, 126.5123, 'KR'],
+        ['군산공항 (KUV)', 'Gunsan Airport', 'Transport', '공항', 'Gunsan', '전북 군산시 옥서면 산동길 2', '', '', '본진·첫째 출발/귀국 공항', 35.9038, 126.6158, 'KR'],
+        ['청주국제공항 (CJJ)', 'Cheongju International Airport', 'Transport', '공항', 'Cheongju', '충북 청주시 청원구 오창대로 980', '', '', '둘째 출발 / 첫째·둘째 귀국 공항', 36.7170, 127.4991, 'KR'],
+        ['제주국제공항 (CJU)', 'Jeju International Airport', 'Transport', '공항', 'Jeju City', '제주시 공항로 2', '', '', '제주 입도/출도 공항', 33.5113, 126.4930, 'KR'],
+        ['후쿠오카 공항 (FUK)', 'Fukuoka Airport', 'Transport', '공항', 'Fukuoka', '778-1 Shimousui, Hakata Ward, Fukuoka', '', '', '첫째·둘째 후쿠오카 입출국 공항', 33.5859, 130.4507, 'JP'],
+        ['해피렌트카', '해피렌트카 제주', 'Transport', '렌터카', 'Jeju City', '제주시 도두일동', '', '', '아빠 렌터카 인수', 33.4976, 126.4720, 'KR'],
+        ['아르떼 키즈파크 제주', 'Arte Kids Park Jeju', 'Activity & Sightseeing', '키즈카페,실내놀이터', 'Aewol', '제주시 애월읍 월각로', '', '', '실내 키즈파크', 33.4282, 126.3861, 'KR'],
+        ['한림농협 하나로마트', '한림농협 하나로마트', 'Shopping', '마트', 'Hallim', '제주시 한림읍 한림로 679', '매일 08:30-21:30', '', '21:30 마감 · 숙소 진입 전 장보기', 33.4143, 126.2651, 'KR'],
+        ['형제해안로', 'Hyeongje Coastal Road', 'Activity & Sightseeing', '해안도로,일출', 'Daejeong / Andeok', '서귀포시 안덕면 사계리', '24시간 개방', '', '새해 일출 명소 · 만차 시 송악산 공영주차장', 33.2266, 126.2994, 'KR'],
+        ['1100고지 휴게소', '1100 Altitude Rest Area', 'Activity & Sightseeing', '휴게소,설경', 'Jungmun / Seogwipo', '서귀포시 1100로 1555', '', '', '겨울 설경 감상', 33.3575, 126.4628, 'KR'],
+        ['안덕·중문 카페 (미정)', '안덕 중문 카페', 'Cafe & Bakery', '카페', 'Daejeong / Andeok', '서귀포시 안덕면~중문 일대', '', '', '당일 인근 후보 카페 중 선택', 33.2530, 126.3800, 'KR'],
+        ['그랜드 하얏트 후쿠오카', 'Grand Hyatt Fukuoka', 'Lodging', '호텔', 'Fukuoka', '1-2-82 Sumiyoshi, Hakata Ward, Fukuoka', '체크인 15:00 / 체크아웃 12:00', '+81 92-282-1234', '첫째·둘째 2박 숙소 (1/3~1/5) · 숙박세 현장 결제', 33.5898, 130.4113, 'JP'],
+        ['후쿠오카 시내 일정 (미정)', 'Fukuoka Tenjin Hakata', 'Activity & Sightseeing', '관광', 'Fukuoka', 'Hakata / Tenjin, Fukuoka', '', '', '텐진·하카타·다이묘 쇼핑 및 맛집', 33.5902, 130.4017, 'JP']
+      ];
 
-      // --- Day 2 (1/1 금) ---
-      {
-        id: 'd2-1',
-        day: '2',
-        date: '2027-01-01',
-        time: '07:36 전후',
-        title: '새해 일출 감상 (선택)',
-        place_name: '형제해안로',
-        groups: ['본진', '첫째', '둘째'],
-        transport: 'ground',
-        transit_note: '🚗 차량 약 30분',
-        memo: '동남쪽 바다 오메가 일출 · 사계해변 공용주차장/화장실 활용, 만차 시 송악산 공영주차장',
-        country: 'KR',
-        lat: 33.2215,
-        lng: 126.2980,
-        map_query: '형제해안로 사계해변',
-        hours: '24시간 개방',
-      },
-      {
-        id: 'd2-2',
-        day: '2',
-        date: '2027-01-01',
-        time: '오전 ~ 오후',
-        title: '제주 서부·남서부 일정 (미정)',
-        place_name: '한림리조트',
-        groups: ['본진', '첫째', '둘째'],
-        transport: 'ground',
-        transit_note: '📍 후보 장소 레이어 참고',
-        memo: '전원 한림리조트 2박째 · 후보 장소 토글로 주변 식당/카페 확인',
-        country: 'KR',
-        lat: 33.3976,
-        lng: 126.2408,
-        map_query: '제주 한림리조트',
-        hours: '',
-      },
+      const FALLBACK_ITINERARY_RAW = [
+        ['d1-1', 1, '12/31 (목)', '아침', '군산공항 출발 (KUV → CJU)', '군산공항 (KUV)', '본진,첫째', 'flight', '비행 약 1시간', '아빠·엄마·사위·아기·첫째 5인 제주행 출발'],
+        ['d1-2', 1, '12/31 (목)', '09:00 ~ 09:50', '제주공항 도착 & 렌터카 인수', '해피렌트카', '본진,첫째', 'ground', '공항 셔틀 → 렌터카 인수', '아빠 렌터카 인수 (해피렌트카)'],
+        ['d1-3', 1, '12/31 (목)', '10:00 ~ 11:00', '아점: 룡천왕갈비탕', '룡천왕갈비탕', '본진,첫째', 'ground', '차량 약 15분', '제주시 오라일동'],
+        ['d1-4', 1, '12/31 (목)', '11:20 ~ 12:30', '마미포유 방문', '마미포유', '본진,첫째', 'ground', '차량 약 20분', '제주시 해안동 (10:00~18:00)'],
+        ['d1-5', 1, '12/31 (목)', '13:00 ~ 14:15', '늦은 점심: 도두해녀의집', '도두해녀의집', '본진,첫째', 'ground', '차량 약 20분', '15:30 브레이크타임 전 식사'],
+        ['d1-6', 1, '12/31 (목)', '14:40 ~ 15:40', '카페 휴식: 마마롱', '마마롱', '본진,첫째', 'ground', '차량 약 25분', '애월읍 평화로 (10:00~18:00)'],
+        ['d1-7', 1, '12/31 (목)', '16:00 ~ 17:40', '실내 키즈파크: 아르떼 키즈파크 제주', '아르떼 키즈파크 제주', '본진,첫째', 'ground', '차량 약 15분', '애월읍 월각로 · 아기 실내 놀이'],
+        ['d1-8', 1, '12/31 (목)', '18:10 ~ 19:20', '저녁: 논짓물식당', '논짓물식당', '본진,첫째', 'ground', '차량 약 25분', '제주시 용담이동 · 네이버 예약 가능'],
+        ['d1-9', 1, '12/31 (목)', '19:50 ~ 20:30', '장보기: 한림농협 하나로마트', '한림농협 하나로마트', '본진,첫째', 'ground', '차량 약 30분', '21:30 마감 · 생수·아기 간식·아침거리 구매'],
+        ['d1-10', 1, '12/31 (목)', '20:40', '체크인: 한림리조트', '한림리조트', '본진,첫째', 'ground', '차량 약 10분', '짐 정리 및 냉장 보관 (3박 숙소)'],
+        ['d1-11', 1, '12/31 (목)', '21:20 ~', '야식: 지픈오뎅바', '지픈오뎅바', '본진,첫째', 'ground', '숙소 인근', '한림 숙소 근처 야식 · 네이버 예약 가능'],
+        ['d1-12', 1, '12/31 (목)', '밤', '청주공항 출발 (CJJ → CJU)', '청주국제공항 (CJJ)', '둘째', 'flight', '비행 약 1시간 10분', '둘째 단독 야간 출발'],
+        ['d1-13', 1, '12/31 (목)', '늦은 밤', '제주공항 도착 후 한림리조트 합류', '제주국제공항 (CJU)', '둘째', 'ground', '차량 약 45분', '전원 한림리조트 합류 완료'],
+        ['d2-1', 2, '1/1 (금)', '07:37 전후', '새해 해돋이: 형제해안로', '형제해안로', '본진,첫째,둘째', 'ground', '숙소 출발 약 30분', '동남쪽 바다 일출 · 만차 시 송악산 공영주차장'],
+        ['d2-2', 2, '1/1 (금)', '10:00 ~ 10:40', '1100고지 휴게소 (설경 감상)', '1100고지 휴게소', '본진,첫째,둘째', 'ground', '차량 약 35분', '한라산 겨울 설경 감상'],
+        ['d2-3', 2, '1/1 (금)', '11:10 ~ 12:30', '제주 파더스가든', '파더스가든', '본진,첫째,둘째', 'ground', '차량 약 25분', '귤따기 · 동물 먹이주기 (09:00~18:00)'],
+        ['d2-4', 2, '1/1 (금)', '12:30 ~ 14:20', '이동 및 여유 시간 (아기 낮잠 타임)', '', '본진,첫째,둘째', 'rest', '차량 이동 / 휴식', '아기 낮잠 및 컨디션 조절'],
+        ['d2-5', 2, '1/1 (금)', '14:30 ~ 15:30', '늦은 점심: 무릉소운 더 테이블', '무릉소운 더 테이블', '본진,첫째,둘째', 'ground', '안덕→대정 이동', '예약 확정 · 늦은 점심'],
+        ['d2-6', 2, '1/1 (금)', '15:50 ~ 16:50', '제주아리온승마장', '제주아리온승마장', '본진,첫째,둘째', 'ground', '차량 약 20분', '17:00 마감 · 승마 체험'],
+        ['d2-7', 2, '1/1 (금)', '17:00 ~ 18:20', '카페 휴식 (안덕·중문 일대)', '안덕·중문 카페 (미정)', '본진,첫째,둘째', 'ground', '차량 약 10~15분', '후보 장소 레이어에서 인근 카페 선택'],
+        ['d2-8', 2, '1/1 (금)', '18:40 ~ 20:10', '저녁: 보름숲 서귀포중문점', '보름숲 서귀포중문점', '본진,첫째,둘째', 'ground', '차량 약 15분', '라스트오더 20:00 / 마감 21:30'],
+        ['d2-9', 2, '1/1 (금)', '20:10 ~ 21:00', '한림리조트 복귀', '한림리조트', '본진,첫째,둘째', 'ground', '차량 약 40~50분', 'Day 2 일정 마무리'],
+        ['d3-1', 3, '1/2 (토)', '종일', '제주 서부·자유 일정 (미정)', '협재해수욕장', '본진,첫째,둘째', 'ground', '숙소 인근', '후보 장소 레이어에서 당일 컨디션에 맞춰 선택'],
+        ['d3-2', 3, '1/2 (토)', '저녁', '한림리조트 마지막 밤', '한림리조트', '본진,첫째,둘째', 'ground', '숙소 복귀', '다음 날 이른 귀국·출국 짐 정리'],
+        ['d4-1', 4, '1/3 (일)', '07:55', '본진 귀국 출발 (CJU → KUV)', '제주국제공항 (CJU)', '본진', 'flight', '비행 약 1시간', '아빠·엄마·사위·아기 제주공항 출발 (30분 전 수속 마감)'],
+        ['d4-2', 4, '1/3 (일)', '08:55', '군산공항 도착 (귀가)', '군산공항 (KUV)', '본진', 'ground', '본진 일정 종료', '아빠·엄마·사위·아기 귀국 완료'],
+        ['d4-3', 4, '1/3 (일)', '~ 11:00', '한림리조트 체크아웃', '한림리조트', '첫째,둘째', 'ground', '체크아웃 11:00', '첫째·둘째 짐 챙겨 공항 이동'],
+        ['d4-4', 4, '1/3 (일)', '오후', '제주공항 출국 (CJU → FUK)', '제주국제공항 (CJU)', '첫째,둘째', 'flight', '비행 약 1시간 10분', '첫째·둘째 후쿠오카행 출발'],
+        ['d4-5', 4, '1/3 (일)', '오후', '후쿠오카 공항 도착', '후쿠오카 공항 (FUK)', '첫째,둘째', 'ground', '지하철/택시 약 15분', '하카타·캐널시티 방면 이동'],
+        ['d4-6', 4, '1/3 (일)', '15:00 이후', '체크인: 그랜드 하얏트 후쿠오카', '그랜드 하얏트 후쿠오카', '첫째,둘째', 'ground', '캐널시티 직결', '2박 숙소 · 현장 숙박세 별도 결제'],
+        ['d5-1', 5, '1/4 (월)', '종일', '후쿠오카 시내 자유 일정 (미정)', '후쿠오카 시내 일정 (미정)', '첫째,둘째', 'ground', '시내 도보·지하철', '텐진·하카타·다이묘 쇼핑 및 맛집'],
+        ['d5-2', 5, '1/4 (월)', '저녁', '그랜드 하얏트 후쿠오카 숙박', '그랜드 하얏트 후쿠오카', '첫째,둘째', 'ground', '숙소 복귀', '후쿠오카 2일차 마무리'],
+        ['d6-1', 6, '1/5 (화)', '~ 12:00', '그랜드 하얏트 후쿠오카 체크아웃', '그랜드 하얏트 후쿠오카', '첫째,둘째', 'ground', '체크아웃 12:00', '공항 이동 전 짐 정리'],
+        ['d6-2', 6, '1/5 (화)', '미정', '후쿠오카 공항 출발 (FUK → CJJ)', '후쿠오카 공항 (FUK)', '첫째,둘째', 'flight', '비행 약 1시간 20분', '첫째·둘째 귀국편 탑승'],
+        ['d6-3', 6, '1/5 (화)', '미정', '청주국제공항 도착 (귀가)', '청주국제공항 (CJJ)', '첫째,둘째', 'ground', '전체 일정 종료', '첫째·둘째 귀국 완료']
+      ];
 
-      // --- Day 3 (1/2 토) ---
-      {
-        id: 'd3-1',
-        day: '3',
-        date: '2027-01-02',
-        time: '종일',
-        title: '제주 자유 일정 (미정)',
-        place_name: '협재해수욕장',
-        groups: ['본진', '첫째', '둘째'],
-        transport: 'ground',
-        transit_note: '🚗 숙소 인근/서부권',
-        memo: '전원 한림리조트 3박째 · 세부 코스 확정 후 업데이트',
-        country: 'KR',
-        lat: 33.3943,
-        lng: 126.2397,
-        map_query: '협재해수욕장',
-        hours: '24시간 개방',
-      },
-
-      // --- Day 4 (1/3 일) ---
-      {
-        id: 'd4-1',
-        day: '4',
-        date: '2027-01-03',
-        time: '07:55 → 08:55',
-        title: '제주(CJU) → 군산(KUV) 귀국',
-        place_name: '제주국제공항',
-        groups: ['본진'],
-        transport: 'flight',
-        transit_note: '✈️ 항공 1시간 (진에어 LJ7824)',
-        memo: '아빠·엄마·사위·아기 귀국 (아빠 렌터카 반납 일정 확인 필요)',
-        country: 'KR',
-        lat: 33.5104,
-        lng: 126.4914,
-        map_query: '제주국제공항',
-        hours: '',
-      },
-      {
-        id: 'd4-2',
-        day: '4',
-        date: '2027-01-03',
-        time: '08:55',
-        title: '군산공항 도착 & 귀가',
-        place_name: '군산공항',
-        groups: ['본진'],
-        transport: 'ground',
-        transit_note: '🏠 도착 완료',
-        memo: '제주 왕복 4인(아빠·엄마·사위·아기) 일정 종료',
-        country: 'KR',
-        lat: 35.9038,
-        lng: 126.6158,
-        map_query: '군산공항',
-        hours: '',
-      },
-      {
-        id: 'd4-3',
-        day: '4',
-        date: '2027-01-03',
-        time: '11:00 전',
-        title: '한림리조트 체크아웃',
-        place_name: '한림리조트',
-        groups: ['첫째', '둘째'],
-        transport: 'ground',
-        transit_note: '🧳 체크아웃 11:00 마감',
-        memo: '첫째·둘째 짐 정리 후 제주공항 이동',
-        country: 'KR',
-        lat: 33.3976,
-        lng: 126.2408,
-        map_query: '제주 한림리조트',
-        hours: '체크아웃 11:00',
-      },
-      {
-        id: 'd4-4',
-        day: '4',
-        date: '2027-01-03',
-        time: '낮/오후',
-        title: '제주(CJU) → 후쿠오카(FUK) 이동',
-        place_name: '제주국제공항',
-        groups: ['첫째', '둘째'],
-        transport: 'flight',
-        transit_note: '✈️ 국제선 약 1시간 10분',
-        memo: '첫째·둘째 후쿠오카 출국 (세부 편명·시각 추후 반영)',
-        country: 'KR',
-        lat: 33.5104,
-        lng: 126.4914,
-        map_query: '제주국제공항 국제선',
-        hours: '',
-      },
-      {
-        id: 'd4-5',
-        day: '4',
-        date: '2027-01-03',
-        time: '15:00 이후',
-        title: '그랜드 하얏트 후쿠오카 체크인',
-        place_name: '그랜드 하얏트 후쿠오카',
-        groups: ['첫째', '둘째'],
-        transport: 'ground',
-        transit_note: '🚕 공항→하카타 차량 약 20분',
-        memo: '2박 숙박 · 후쿠오카시 숙박세 현장 별도 결제',
-        country: 'JP',
-        lat: 33.5898,
-        lng: 130.4109,
-        map_query: 'Grand Hyatt Fukuoka',
-        hours: '체크인 15:00 / 체크아웃 12:00',
-      },
-
-      // --- Day 5 (1/4 월) ---
-      {
-        id: 'd5-1',
-        day: '5',
-        date: '2027-01-04',
-        time: '종일',
-        title: '후쿠오카 시내 일정 (미정)',
-        place_name: '그랜드 하얏트 후쿠오카',
-        groups: ['첫째', '둘째'],
-        transport: 'ground',
-        transit_note: '🚇 시내 대중교통/도보',
-        memo: '첫째·둘째 후쿠오카 2일차 (세부 일정 추후 업데이트)',
-        country: 'JP',
-        lat: 33.5898,
-        lng: 130.4109,
-        map_query: 'Grand Hyatt Fukuoka',
-        hours: '',
-      },
-
-      // --- Day 6 (1/5 화) ---
-      {
-        id: 'd6-1',
-        day: '6',
-        date: '2027-01-05',
-        time: '12:00 전',
-        title: '그랜드 하얏트 후쿠오카 체크아웃',
-        place_name: '그랜드 하얏트 후쿠오카',
-        groups: ['첫째', '둘째'],
-        transport: 'ground',
-        transit_note: '🧳 체크아웃 12:00 마감',
-        memo: '짐 보관 또는 공항 이동',
-        country: 'JP',
-        lat: 33.5898,
-        lng: 130.4109,
-        map_query: 'Grand Hyatt Fukuoka',
-        hours: '체크아웃 12:00',
-      },
-      {
-        id: 'd6-2',
-        day: '6',
-        date: '2027-01-05',
-        time: '오후',
-        title: '후쿠오카(FUK) → 청주(CJJ) 귀국',
-        place_name: '후쿠오카공항',
-        groups: ['첫째', '둘째'],
-        transport: 'flight',
-        transit_note: '✈️ 국제선 약 1시간 20분',
-        memo: '첫째·둘째 청주공항 도착 후 귀가 (세부 편명·시각 추후 반영)',
-        country: 'JP',
-        lat: 33.5859,
-        lng: 130.4507,
-        map_query: 'Fukuoka Airport International Terminal',
-        hours: '',
-      },
-    ];
-
-    // 전체 56개 장소 백업 (일정 배정 17곳 + 미배정 후보 장소 39곳)
-    const FALLBACK_PLACES = [
-      // --- 일정 배정 거점 17곳 ---
-      { Name: '군산공항', 'Google Maps Name': 'Gunsan Airport', Category: '교통/공항', Subcategory: '공항', Region: '군산', Hours: '', Notes: '본진+첫째 출발 · 본진 귀국', Country: 'KR', Lat: 35.9038, Lng: 126.6158 },
-      { Name: '청주국제공항', 'Google Maps Name': 'Cheongju International Airport', Category: '교통/공항', Subcategory: '공항', Region: '청주', Hours: '', Notes: '둘째 출발 · 첫째·둘째 귀국', Country: 'KR', Lat: 36.7166, Lng: 127.4991 },
-      { Name: '제주국제공항', 'Google Maps Name': 'Jeju International Airport', Category: '교통/공항', Subcategory: '공항', Region: '제주시', Hours: '', Notes: '12/31 집결 · 1/3 분기점', Country: 'KR', Lat: 33.5104, Lng: 126.4914 },
-      { Name: '해피렌트카', 'Google Maps Name': 'Happy Rent a Car Jeju', Category: '교통/공항', Subcategory: '렌터카', Region: '제주시', Hours: '07:30 – 21:00', Notes: 'Day 1 렌터카 인수 (계약/운전: 아빠)', Country: 'KR', Lat: 33.5030, Lng: 126.4840 },
-      { Name: '룡천왕갈비탕', 'Google Maps Name': 'Ryongcheon Galbitang', Category: '식당', Subcategory: '갈비탕', Region: '제주시', Hours: '09:00 – 21:00', Notes: '제주시 오라일동 · 일요일 휴무', Country: 'KR', Lat: 33.4893, Lng: 126.5125 },
-      { Name: '마미포유', 'Google Maps Name': 'MommyForYou Jeju', Category: '관광/체험', Subcategory: '체험/간식', Region: '제주시', Hours: '10:00 – 19:00', Notes: '제주시 해안동 · 우유/유제품 체험', Country: 'KR', Lat: 33.4573, Lng: 126.4628 },
-      { Name: '도두해녀의집', 'Google Maps Name': 'Dodu Haenyeo House', Category: '식당', Subcategory: '해산물/전복죽', Region: '제주시', Hours: '10:00 – 20:30 (브레이크타임 15:30–17:00)', Notes: '오후 3:30 브레이크타임 전 식사 필수', Country: 'KR', Lat: 33.5065, Lng: 126.4673 },
-      { Name: '마마롱', 'Google Maps Name': 'Ma Marron Jeju', Category: '카페', Subcategory: '디저트 카페', Region: '애월', Hours: '10:00 – 18:00', Notes: '애월읍 평화로 · 디저트/커피', Country: 'KR', Lat: 33.4488, Lng: 126.4160 },
-      { Name: '아르떼 키즈파크 제주', 'Google Maps Name': 'ARTE Kids Park Jeju', Category: '관광/체험', Subcategory: '실내 키즈파크', Region: '애월', Hours: '10:00 – 19:00', Notes: '애월읍 월각로 · 아기 실내 놀이', Country: 'KR', Lat: 33.3965, Lng: 126.3452 },
-      { Name: '논짓물식당', 'Google Maps Name': 'Nonjitmul Restaurant', Category: '식당', Subcategory: '향토음식', Region: '제주시', Hours: '10:00 – 21:00', Notes: '제주시 용담이동 · 네이버 예약 가능', Country: 'KR', Lat: 33.5059, Lng: 126.5062 },
-      { Name: '한림농협 하나로마트', 'Google Maps Name': 'Hallim Hanaro Mart', Category: '쇼핑', Subcategory: '마트', Region: '한림', Hours: '08:00 – 21:30', Notes: '오후 9:30 마감 · 장보기', Country: 'KR', Lat: 33.4136, Lng: 126.2651 },
-      { Name: '한림리조트', 'Google Maps Name': 'Hallim Resort Jeju', Category: '숙소', Subcategory: '리조트', Region: '한림', Hours: '체크인 15:00 / 체크아웃 11:00', Notes: '12/31–1/3 전원 3박 · 1층 GS25 24시간', Country: 'KR', Lat: 33.3976, Lng: 126.2408 },
-      { Name: '지픈오뎅바', 'Google Maps Name': 'Jipeun Odengbar Hallim', Category: '식당', Subcategory: '이자카야', Region: '한림', Hours: '18:00 – 01:00', Notes: '한림 숙소 근처 야식 · 네이버 예약 가능', Country: 'KR', Lat: 33.4046, Lng: 126.2561 },
-      { Name: '형제해안로', 'Google Maps Name': 'Hyeongje Coastal Road', Category: '관광/체험', Subcategory: '일출/해안도로', Region: '안덕', Hours: '24시간 개방', Notes: '2027 새해 일출 1순위 (차량 대기 가능)', Country: 'KR', Lat: 33.2215, Lng: 126.2980 },
-      { Name: '협재해수욕장', 'Google Maps Name': 'Hyeopjae Beach', Category: '관광/체험', Subcategory: '해변', Region: '한림', Hours: '24시간 개방', Notes: '한림리조트 인근 대표 해변', Country: 'KR', Lat: 33.3943, Lng: 126.2397 },
-      { Name: '후쿠오카공항', 'Google Maps Name': 'Fukuoka Airport', Category: '교통/공항', Subcategory: '공항', Region: '후쿠오카', Hours: '', Notes: '1/3 입국 · 1/5 출국', Country: 'JP', Lat: 33.5859, Lng: 130.4507 },
-      { Name: '그랜드 하얏트 후쿠오카', 'Google Maps Name': 'Grand Hyatt Fukuoka', Category: '숙소', Subcategory: '호텔', Region: '후쿠오카', Hours: '체크인 15:00 / 체크아웃 12:00', Notes: '1/3–1/5 첫째·둘째 2박 숙소', Country: 'JP', Lat: 33.5898, Lng: 130.4109 },
-
-      // --- 미배정 제주 후보 장소 39곳 ---
-      { Name: '계절식', 'Google Maps Name': 'Gyejeolsik Jeju', Category: '식당', Subcategory: '제철 한식', Region: '한림', Hours: '11:00 – 20:00', Notes: '한림 제철 재료 정갈한 한식', Country: 'KR', Lat: 33.4125, Lng: 126.2638 },
-      { Name: '호월', 'Google Maps Name': 'Howol Jeju', Category: '식당', Subcategory: '한식 다이닝', Region: '한림', Hours: '11:30 – 21:00', Notes: '분위기 좋은 서부 다이닝', Country: 'KR', Lat: 33.3915, Lng: 126.2462 },
-      { Name: '젤라떼리아섬', 'Google Maps Name': 'Gelateria Seom', Category: '카페', Subcategory: '젤라또', Region: '한림', Hours: '11:00 – 19:00', Notes: '협재/한림 수제 젤라또', Country: 'KR', Lat: 33.3945, Lng: 126.2405 },
-      { Name: '호루의한끼', 'Google Maps Name': 'Horuui Hankki', Category: '식당', Subcategory: '가정식', Region: '한림', Hours: '11:00 – 16:00', Notes: '아기와 함께 먹기 좋은 따뜻한 가정식', Country: 'KR', Lat: 33.4012, Lng: 126.2518 },
-      { Name: '우림일식', 'Google Maps Name': 'Urim Japanese Restaurant', Category: '식당', Subcategory: '일식/회', Region: '제주시', Hours: '11:30 – 22:00', Notes: '제주시 정통 일식 코스', Country: 'KR', Lat: 33.4892, Lng: 126.4865 },
-      { Name: '뽀로로앤타요 테마파크 제주', 'Google Maps Name': 'Pororo & Tayo Theme Park Jeju', Category: '관광/체험', Subcategory: '키즈 테마파크', Region: '안덕', Hours: '10:00 – 18:00', Notes: '실내외 아기 맞춤 테마파크', Country: 'KR', Lat: 33.2798, Lng: 126.3512 },
-      { Name: '다소니', 'Google Maps Name': 'Dasoni Jeju', Category: '식당', Subcategory: '한정식/건강식', Region: '제주시', Hours: '11:00 – 20:00', Notes: '엄마 스타일 · 정갈한 건강 한식', Country: 'KR', Lat: 33.4856, Lng: 126.5284 },
-      { Name: '베롱혼디', 'Google Maps Name': 'Berong Hondi', Category: '식당', Subcategory: '흑돼지/한식', Region: '한림', Hours: '12:00 – 21:30', Notes: '⚠️ 경고: 구글 지도 임시 휴업 표시 — 방문 전 영업 여부 확인 필수', Country: 'KR', Lat: 33.4085, Lng: 126.2590 },
-      { Name: '도치돌알파카목장', 'Google Maps Name': 'Dochidol Alpaca Ranch', Category: '관광/체험', Subcategory: '동물 체험', Region: '애월', Hours: '10:00 – 17:00', Notes: '아기와 알파카·양 먹이주기 체험', Country: 'KR', Lat: 33.3765, Lng: 126.3742 },
-      { Name: '제주스시호타루', 'Google Maps Name': 'Jeju Sushi Hotaru', Category: '식당', Subcategory: '스시', Region: '제주시', Hours: '12:00 – 21:00', Notes: '예약 권장 스시 전문점', Country: 'KR', Lat: 33.4871, Lng: 126.4912 },
-      { Name: '9.81파크 제주', 'Google Maps Name': '9.81 Park Jeju', Category: '관광/체험', Subcategory: '액티비티', Region: '애월', Hours: '09:30 – 18:00', Notes: '무동력 레이싱 및 실내 아레나', Country: 'KR', Lat: 33.3901, Lng: 126.3665 },
-      { Name: '어승생악', 'Google Maps Name': 'Eoseungsaengak Trail', Category: '관광/체험', Subcategory: '오름/눈썰매', Region: '한라산', Hours: '일출~일몰', Notes: '겨울 눈썰매 & 한라산 설경 조망', Country: 'KR', Lat: 33.3928, Lng: 126.4955 },
-      { Name: '무릉소운 더 테이블', 'Google Maps Name': 'Mureung Soun The Table', Category: '식당', Subcategory: '양식/브런치', Region: '대정', Hours: '11:00 – 20:00', Notes: '서남부 감성 레스토랑', Country: 'KR', Lat: 33.2682, Lng: 126.2245 },
-      { Name: '틈새식당', 'Google Maps Name': 'Teumsae Restaurant Jeju', Category: '식당', Subcategory: '한식', Region: '한림', Hours: '11:00 – 15:00', Notes: '⚠️ 경고: 12/31까지만 현 위치 영업 후 이전', Country: 'KR', Lat: 33.4148, Lng: 126.2662 },
-      { Name: '하르방밀면 노형점', 'Google Maps Name': 'Hareubang Milmyeon Nohyeong', Category: '식당', Subcategory: '밀면/칼국수', Region: '제주시', Hours: '10:30 – 20:00', Notes: '가성비 좋은 제주식 밀면', Country: 'KR', Lat: 33.4842, Lng: 126.4775 },
-      { Name: '포크80 제주공항점', 'Google Maps Name': 'Pork80 Jeju Airport', Category: '식당', Subcategory: '돈가스', Region: '제주시', Hours: '11:00 – 20:30', Notes: '공항 근처 깔끔한 흑돼지 돈가스', Country: 'KR', Lat: 33.4992, Lng: 126.4898 },
-      { Name: '진정제주', 'Google Maps Name': 'Jinjeong Jeju', Category: '카페', Subcategory: '카페', Region: '애월', Hours: '10:00 – 19:00', Notes: '조용하고 깔끔한 티/커피 공간', Country: 'KR', Lat: 33.4595, Lng: 126.3228 },
-      { Name: '제주돌문화공원', 'Google Maps Name': 'Jeju Stone Park', Category: '관광/체험', Subcategory: '공원/박물관', Region: '조천', Hours: '09:00 – 18:00 (월 휴무)', Notes: '웅장한 제주 돌문화 전시 및 산책', Country: 'KR', Lat: 33.4495, Lng: 126.6592 },
-      { Name: '바람에스치운다', 'Google Maps Name': 'Barame Seuchiunda', Category: '카페', Subcategory: '감성 카페', Region: '한림', Hours: '10:30 – 18:30', Notes: '서부 들판 뷰 한적한 카페', Country: 'KR', Lat: 33.3821, Lng: 126.2615 },
-      { Name: '파더스가든', 'Google Maps Name': 'Fathers Garden Jeju', Category: '관광/체험', Subcategory: '감귤체험/동물원', Region: '안덕', Hours: '09:30 – 18:00', Notes: '겨울 감귤 따기 및 동백꽃 산책', Country: 'KR', Lat: 33.2788, Lng: 126.3648 },
-      { Name: '제주아리온승마장', 'Google Maps Name': 'Jeju Arion Horse Riding', Category: '관광/체험', Subcategory: '승마 체험', Region: '애월', Hours: '09:00 – 17:30', Notes: '유아/초보자 안전 승마 체험', Country: 'KR', Lat: 33.4185, Lng: 126.3612 },
-      { Name: '제주온쉼', 'Google Maps Name': 'Jeju Onshuim', Category: '카페', Subcategory: '베이커리/카페', Region: '한림', Hours: '09:30 – 18:30', Notes: '한림 숙소 인근 휴식 카페', Country: 'KR', Lat: 33.3975, Lng: 126.2525 },
-      { Name: '1100고지습지', 'Google Maps Name': '1100 Altitude Wetland', Category: '관광/체험', Subcategory: '설경/습지', Region: '한라산', Hours: '24시간', Notes: '겨울 상고대·눈꽃 명소 (결빙 시 통제 확인)', Country: 'KR', Lat: 33.3575, Lng: 126.4628 },
-      { Name: '어린왕자감귤밭', 'Google Maps Name': 'Little Prince Tangerine Farm', Category: '관광/체험', Subcategory: '감귤체험/동물', Region: '대정', Hours: '09:30 – 18:00', Notes: '감귤 체험과 알파카·토끼 먹이주기', Country: 'KR', Lat: 33.2584, Lng: 126.2712 },
-      { Name: '지환이네 밥집', 'Google Maps Name': 'Jihwanine Babjip', Category: '식당', Subcategory: '생선구이/한식', Region: '안덕', Hours: '10:00 – 19:00', Notes: '갈치·고등어구이 집밥 스타일', Country: 'KR', Lat: 33.2492, Lng: 126.3325 },
-      { Name: '제주명품쑥보리빵', 'Google Maps Name': 'Jeju Mugwort Barley Bread', Category: '카페', Subcategory: '보리빵/간식', Region: '한림', Hours: '08:30 – 18:00', Notes: '간식·선물용 쑥보리빵', Country: 'KR', Lat: 33.4112, Lng: 126.2645 },
-      { Name: '보름숲 서귀포중문점', 'Google Maps Name': 'Boreumsup Jungmun', Category: '식당', Subcategory: '브런치/한식', Region: '중문', Hours: '10:00 – 19:00', Notes: '중문권 가족 식사 후보', Country: 'KR', Lat: 33.2518, Lng: 126.4185 },
-      { Name: '태광식당', 'Google Maps Name': 'Taegwang Restaurant Jeju', Category: '식당', Subcategory: '한치주물럭', Region: '제주시', Hours: '11:00 – 21:00', Notes: '제주시 노포 한치/돼지 주물럭', Country: 'KR', Lat: 33.5045, Lng: 126.5218 },
-      { Name: '돈향기', 'Google Maps Name': 'Donhyanggi Jeju', Category: '식당', Subcategory: '흑돼지', Region: '제주시', Hours: '12:00 – 22:00', Notes: '흑돼지 구이 전문점', Country: 'KR', Lat: 33.4885, Lng: 126.4945 },
-      { Name: '솔지식당', 'Google Maps Name': 'Solji Restaurant Jeju', Category: '식당', Subcategory: '흑돼지/멜젓', Region: '제주시', Hours: '12:00 – 22:00', Notes: '가브리살·오겹살 인기 맛집', Country: 'KR', Lat: 33.4868, Lng: 126.4825 },
-      { Name: '천지연폭포', 'Google Maps Name': 'Cheonjiyeon Waterfall', Category: '관광/체험', Subcategory: '폭포/산책', Region: '서귀포', Hours: '09:00 – 22:00', Notes: '평탄한 산책로라 유모차·어르신 산책 최적', Country: 'KR', Lat: 33.2469, Lng: 126.5544 },
-      { Name: 'AVA 아바', 'Google Maps Name': '아마 AMA', Category: '카페', Subcategory: '카페', Region: '애월', Hours: '10:00 – 19:00', Notes: "구글 지도 표기명 '아마 AMA' · 세련된 애월 카페", Country: 'KR', Lat: 33.4618, Lng: 126.3145 },
-      { Name: '버터모닝', 'Google Maps Name': 'Butter Morning Jeju', Category: '카페', Subcategory: '베이커리', Region: '애월', Hours: '10:30 – 15:00', Notes: '⚠️ 경고: 토~월 휴무 (목·금 영업 여부 확인)', Country: 'KR', Lat: 33.4652, Lng: 126.3578 },
-      { Name: '말로나카페', 'Google Maps Name': 'Malona Cafe Jeju', Category: '카페', Subcategory: '오션뷰 카페', Region: '한림', Hours: '10:00 – 19:00', Notes: '한림 해안도로 오션뷰 카페', Country: 'KR', Lat: 33.4025, Lng: 126.2458 },
-      { Name: '물영아리', 'Google Maps Name': 'Mulyeongari Oreum', Category: '관광/체험', Subcategory: '오름/습지', Region: '남원', Hours: '일출~일몰', Notes: '람사르 습지 지정 오름', Country: 'KR', Lat: 33.3702, Lng: 126.6935 },
-      { Name: 'WE호텔 제주', 'Google Maps Name': 'WE Hotel Jeju', Category: '숙소', Subcategory: '호텔/스파', Region: '서귀포', Hours: '', Notes: '중문 인근 숲속 웰니스 호텔', Country: 'KR', Lat: 33.2905, Lng: 126.4452 },
-      { Name: '더 그랜드 섬오름', 'Google Maps Name': 'The Grand Sumorum', Category: '숙소', Subcategory: '호텔', Region: '서귀포', Hours: '', Notes: '범섬 오션뷰 호텔', Country: 'KR', Lat: 33.2375, Lng: 126.5125 },
-      { Name: '사계해변', 'Google Maps Name': 'Sagye Beach', Category: '관광/체험', Subcategory: '해변/주차', Region: '안덕', Hours: '24시간 무료 개방', Notes: '형제해안로 일출 거점 · 공용주차장 및 화장실 구비', Country: 'KR', Lat: 33.2268, Lng: 126.3106 },
-      { Name: '송악산 공영주차장', 'Google Maps Name': 'Songaksan Public Parking', Category: '교통/공항', Subcategory: '주차장', Region: '대정', Hours: '24시간', Notes: '형제해안로 일출 만차 시 예비 주차장', Country: 'KR', Lat: 33.2069, Lng: 126.2896 },
-    ];
-
-    // =========================================================================
-    // 3. 메타데이터 및 상태 관리
-    // =========================================================================
-    const DAY_META = [
-      { id: 'all', tabLabel: '전체', title: '전체 5박 6일 요약', subtitle: '날짜 카드를 누르면 해당 날짜의 상세 일정과 지도로 이동합니다.' },
-      { id: '1', tabLabel: 'Day 1 (12/31)', title: 'Day 1 · 12/31 (목) 제주 입도 & 합류', subtitle: '본진+첫째 제주 투어 및 한림리조트 체크인 · 둘째 밤 청주 출발 합류' },
-      { id: '2', tabLabel: 'Day 2 (1/1)', title: 'Day 2 · 1/1 (금) 새해 일출 & 제주 서부', subtitle: '형제해안로 새해 일출 및 한림·서부권 일정' },
-      { id: '3', tabLabel: 'Day 3 (1/2)', title: 'Day 3 · 1/2 (토) 제주 자유 일정', subtitle: '전원 함께하는 한림리조트 3박째' },
-      { id: '4', tabLabel: 'Day 4 (1/3)', title: 'Day 4 · 1/3 (일) 동선 분기일', subtitle: '아빠·엄마·사위·아기 군산(KUV) 귀국 · 첫째·둘째 후쿠오카(FUK) 출국' },
-      { id: '5', tabLabel: 'Day 5 (1/4)', title: 'Day 5 · 1/4 (월) 후쿠오카 시내', subtitle: '첫째·둘째 그랜드 하얏트 후쿠오카 2일차' },
-      { id: '6', tabLabel: 'Day 6 (1/5)', title: 'Day 6 · 1/5 (화) 후쿠오카 → 청주 귀국', subtitle: '후쿠오카(FUK) 출발 → 청주(CJJ) 도착' },
-    ];
-
-    const GROUP_FILTERS = [
-      { id: 'all', label: '전체', dot: '#0f172a' },
-      { id: '본진', label: '아빠·엄마·사위·아기', dot: '#2563eb' },
-      { id: '첫째', label: '첫째', dot: '#ea580c' },
-      { id: '둘째', label: '둘째', dot: '#7c3aed' },
-    ];
-
-    const CANDIDATE_CATEGORIES = [
-      { id: 'all', label: '전체', color: '#475569' },
-      { id: '식당', label: '식당', color: '#ef4444' },
-      { id: '카페', label: '카페', color: '#f59e0b' },
-      { id: '관광/체험', label: '관광/체험', color: '#10b981' },
-      { id: '숙소', label: '숙소', color: '#6366f1' },
-    ];
-
-    const state = {
-      itinerary: [...FALLBACK_ITINERARY],
-      places: [...FALLBACK_PLACES],
-      dataSource: 'backup', // 'backup' | 'live'
-      lastSyncedAt: null,
-      activeDay: '1',       // 초기 진입 시 Day 1 표시
-      activeGroup: 'all',
-      activeItemId: null,
-      showCandidates: false,
-      candidateCategory: 'all',
-      activeTile: 'esri',   // 'esri' | 'osm' | 'sat'
-      mobileMapExpanded: false,
-    };
-
-    let map;
-    let itineraryLayerGroup;
-    let candidateLayerGroup;
-    let tileLayers = {};
-    let markerMap = {};
-
-    // =========================================================================
-    // 4. RFC-4180 CSV 파서 & Google Visualization API (gviz) 로더
-    // =========================================================================
-    function parseCSV(text) {
-      const rows = [];
-      let row = [];
-      let field = '';
-      let inQuotes = false;
-
-      for (let i = 0; i < text.length; i++) {
-        const ch = text[i];
-        const next = text[i + 1];
-
-        if (inQuotes) {
-          if (ch === '"' && next === '"') {
-            field += '"';
-            i++;
-          } else if (ch === '"') {
-            inQuotes = false;
+      // =========================================================================
+      // 3. DATA NORMALIZATION & RFC-4180 CSV PARSER
+      // =========================================================================
+      function parseCSV(text) {
+        const rows = [];
+        let row = [];
+        let field = '';
+        let inQuotes = false;
+        for (let i = 0; i < text.length; i++) {
+          const ch = text[i];
+          const next = text[i + 1];
+          if (inQuotes) {
+            if (ch === '"' && next === '"') {
+              field += '"';
+              i++;
+            } else if (ch === '"') {
+              inQuotes = false;
+            } else {
+              field += ch;
+            }
           } else {
-            field += ch;
-          }
-        } else {
-          if (ch === '"') {
-            inQuotes = true;
-          } else if (ch === ',') {
-            row.push(field);
-            field = '';
-          } else if (ch === '\r' && next === '\n') {
-            row.push(field);
-            rows.push(row);
-            row = [];
-            field = '';
-            i++;
-          } else if (ch === '\n' || ch === '\r') {
-            row.push(field);
-            rows.push(row);
-            row = [];
-            field = '';
-          } else {
-            field += ch;
+            if (ch === '"') {
+              inQuotes = true;
+            } else if (ch === ',') {
+              row.push(field);
+              field = '';
+            } else if (ch === '\r' && next === '\n') {
+              row.push(field);
+              rows.push(row);
+              row = [];
+              field = '';
+              i++;
+            } else if (ch === '\n' || ch === '\r') {
+              row.push(field);
+              rows.push(row);
+              row = [];
+              field = '';
+            } else {
+              field += ch;
+            }
           }
         }
+        if (field.length > 0 || row.length > 0) {
+          row.push(field);
+          rows.push(row);
+        }
+        return rows.filter(r => r.some(cell => cell.trim() !== ''));
       }
-      if (field.length > 0 || row.length > 0) {
-        row.push(field);
-        rows.push(row);
-      }
-      if (rows.length < 2) return [];
 
-      const headers = rows[0].map((h) => h.trim().toLowerCase());
-      return rows.slice(1)
-        .filter((r) => r.some((cell) => cell.trim() !== ''))
-        .map((r) => {
+      function csvToObjects(csvText) {
+        const rows = parseCSV(csvText);
+        if (rows.length < 2) return [];
+        const headers = rows[0].map(h => h.trim().toLowerCase());
+        return rows.slice(1).map(cols => {
           const obj = {};
           headers.forEach((h, idx) => {
-            obj[h] = (r[idx] || '').trim();
+            obj[h] = (cols[idx] !== undefined ? cols[idx] : '').trim();
           });
           return obj;
         });
-    }
+      }
 
-    function mapCategoryToKorean(raw) {
-      const v = (raw || '').trim().toLowerCase();
-      if (v.includes('식당') || v.includes('dining') || v.includes('restaurant')) return '식당';
-      if (v.includes('카페') || v.includes('cafe') || v.includes('bakery')) return '카페';
-      if (v.includes('관광') || v.includes('체험') || v.includes('activity') || v.includes('sightseeing')) return '관광/체험';
-      if (v.includes('숙소') || v.includes('lodging') || v.includes('hotel')) return '숙소';
-      if (v.includes('쇼핑') || v.includes('shopping') || v.includes('mart')) return '쇼핑';
-      if (v.includes('교통') || v.includes('공항') || v.includes('transport')) return '교통/공항';
-      return raw || '기타';
-    }
-
-    function normalizeGroupToken(token) {
-      const t = (token || '').trim();
-      if (t.includes('본진') || t.includes('아빠')) return '본진';
-      if (t.includes('첫째')) return '첫째';
-      if (t.includes('둘째')) return '둘째';
-      return t;
-    }
-
-    function normalizeItineraryRows(rows) {
-      return rows
-        .map((r, idx) => {
-          const lat = parseFloat(r.lat);
-          const lng = parseFloat(r.lng);
-          const rawGroups = (r.groups || '')
-            .split(',')
-            .map(normalizeGroupToken)
-            .filter((g) => ['본진', '첫째', '둘째'].includes(g));
-          const dayNum = String(r.day || '').replace(/[^0-9]/g, '') || '1';
-          return {
-            id: r.id || `live-${idx}`,
-            day: dayNum,
-            date: r.date || '',
-            time: r.time || '',
-            title: r.title || r.place_name || '일정',
-            place_name: r.place_name || r.title || '',
-            groups: rawGroups.length > 0 ? rawGroups : ['본진', '첫째', '둘째'],
-            transport: (r.transport || 'ground').toLowerCase() === 'flight' ? 'flight' : 'ground',
-            transit_note: r.transit_note || '',
-            memo: r.memo || '',
-            country: (r.country || 'KR').toUpperCase(),
-            lat: Number.isFinite(lat) ? lat : null,
-            lng: Number.isFinite(lng) ? lng : null,
-            map_query: r.map_query || r.place_name || r.title || '',
-            hours: r.hours || '',
-          };
-        })
-        .filter((item) => item.title && item.lat !== null && item.lng !== null);
-    }
-
-    function normalizePlaceRows(rows) {
-      return rows
-        .map((r) => {
-          const lat = parseFloat(r.lat);
-          const lng = parseFloat(r.lng);
-          return {
-            Name: r.name || '',
-            'Google Maps Name': r['google maps name'] || r.name || '',
-            Category: mapCategoryToKorean(r.category),
-            Subcategory: r.subcategory || '',
-            Region: r.region || '',
-            Hours: r.hours || '',
-            Notes: r.notes || '',
-            Country: (r.country || 'KR').toUpperCase(),
-            Lat: Number.isFinite(lat) ? lat : null,
-            Lng: Number.isFinite(lng) ? lng : null,
-          };
-        })
-        .filter((p) => p.Name && p.Lat !== null && p.Lng !== null);
-    }
-
-    async function fetchLiveSheetData(isManual = false) {
-      const icon = document.getElementById('refresh-icon');
-      if (icon) icon.classList.add('animate-spin-fast');
-
-      const itinUrl = `https://docs.google.com/spreadsheets/d/${ACTIVE_SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(ACTIVE_ITINERARY_TAB)}`;
-      const placesUrl = `https://docs.google.com/spreadsheets/d/${ACTIVE_SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(ACTIVE_PLACES_TAB)}`;
-
-      try {
-        const [itinRes, placesRes] = await Promise.all([
-          fetch(itinUrl, { cache: 'no-store' }),
-          fetch(placesUrl, { cache: 'no-store' }),
-        ]);
-
-        if (!itinRes.ok) throw new Error(`HTTP ${itinRes.status}`);
-        const itinText = await itinRes.text();
-        if (itinText.trim().startsWith('<!DOCTYPE') || itinText.trim().startsWith('<html')) {
-          throw new Error('비공개 시트');
-        }
-
-        const parsedItin = normalizeItineraryRows(parseCSV(itinText));
-        if (parsedItin.length === 0) throw new Error('유효한 일정 없음');
-
-        state.itinerary = parsedItin;
-
-        if (placesRes.ok) {
-          const placesText = await placesRes.text();
-          if (!placesText.trim().startsWith('<!DOCTYPE') && !placesText.trim().startsWith('<html')) {
-            const parsedPlaces = normalizePlaceRows(parseCSV(placesText));
-            if (parsedPlaces.length > 0) {
-              state.places = parsedPlaces;
-            }
+      function normalizePlaces(rawList) {
+        return rawList.map(r => {
+          if (Array.isArray(r)) {
+            return {
+              name: r[0],
+              googleMapsName: r[1],
+              category: r[2],
+              subcategory: r[3],
+              region: r[4],
+              address: r[5],
+              hours: r[6],
+              phone: r[7],
+              notes: r[8],
+              naverMap: '',
+              googleMaps: '',
+              lat: parseFloat(r[9]),
+              lng: parseFloat(r[10]),
+              country: (r[11] || 'KR').toUpperCase()
+            };
           }
-        }
-
-        state.dataSource = 'live';
-        state.lastSyncedAt = new Date();
-        updateStatusBadge();
-        renderAll();
-      } catch (err) {
-        state.dataSource = 'backup';
-        updateStatusBadge();
-        if (isManual) {
-          toggleStatusPopover(true);
-        }
-      } finally {
-        if (icon) {
-          setTimeout(() => icon.classList.remove('animate-spin-fast'), 300);
-        }
+          const lat = parseFloat(r['lat']);
+          const lng = parseFloat(r['lng']);
+          return {
+            name: r['name'] || '',
+            googleMapsName: r['google maps name'] || r['name'] || '',
+            category: r['category'] || '',
+            subcategory: r['subcategory'] || '',
+            region: r['region'] || '',
+            address: r['address'] || '',
+            hours: r['hours'] || '',
+            phone: r['phone'] || '',
+            notes: r['notes'] || '',
+            naverMap: r['naver map'] || '',
+            googleMaps: r['google maps'] || '',
+            lat: Number.isFinite(lat) ? lat : NaN,
+            lng: Number.isFinite(lng) ? lng : NaN,
+            country: (r['country'] || 'KR').toUpperCase()
+          };
+        }).filter(p => p.name);
       }
-    }
 
-    function updateStatusBadge() {
-      const btn = document.getElementById('status-pill-btn');
-      const dot = document.getElementById('status-dot');
-      const text = document.getElementById('status-text');
-      const popTitle = document.getElementById('popover-title');
-      const popDesc = document.getElementById('popover-desc');
-      const popMeta = document.getElementById('popover-meta');
-
-      popMeta.textContent = `시트: ${ACTIVE_SHEET_ID.slice(0, 12)}… (${ACTIVE_ITINERARY_TAB} / ${ACTIVE_PLACES_TAB})`;
-
-      if (state.dataSource === 'live') {
-        btn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition cursor-pointer';
-        dot.className = 'w-2 h-2 rounded-full bg-emerald-500 shrink-0';
-        text.textContent = '실시간 연동';
-        popTitle.textContent = 'Google 시트 실시간 연동 중';
-        const timeStr = state.lastSyncedAt
-          ? state.lastSyncedAt.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
-          : '';
-        popDesc.innerHTML = `Google 시트에서 최신 일정(<strong>${state.itinerary.length}건</strong>)과 장소(<strong>${state.places.length}곳</strong>)를 불러왔습니다. (최근 동기화: ${timeStr})`;
-      } else {
-        btn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition cursor-pointer';
-        dot.className = 'w-2 h-2 rounded-full bg-amber-500 shrink-0';
-        text.textContent = '오프라인 백업';
-        popTitle.textContent = '오프라인 백업 데이터 사용 중';
-        popDesc.innerHTML = '현재 내장된 백업 일정을 표시 중입니다. Google 시트 우측 상단 <strong>[공유] → [링크가 있는 모든 사용자(뷰어)]</strong>로 설정하면 새로고침 시 실시간 시트가 자동 연동됩니다.';
+      function buildPlaceMap(places) {
+        const map = new Map();
+        places.forEach(p => {
+          map.set(p.name.trim().toLowerCase(), p);
+        });
+        return map;
       }
-    }
 
-    function toggleStatusPopover(forceState) {
-      const el = document.getElementById('status-popover');
-      if (typeof forceState === 'boolean') {
-        el.classList.toggle('hidden', !forceState);
-      } else {
-        el.classList.toggle('hidden');
+      function normalizeItinerary(rawList, placeMap) {
+        return rawList.map((r, idx) => {
+          let item;
+          if (Array.isArray(r)) {
+            item = {
+              id: r[0],
+              day: parseInt(r[1], 10),
+              date_label: r[2],
+              time: r[3],
+              title: r[4],
+              place_name: r[5],
+              groupsRaw: r[6],
+              transport: (r[7] || 'ground').toLowerCase(),
+              transit_note: r[8],
+              memo: r[9],
+              lat: NaN,
+              lng: NaN,
+              country: '',
+              map_query: ''
+            };
+          } else {
+            item = {
+              id: r['id'] || `row-${idx + 1}`,
+              day: parseInt(r['day'], 10) || 1,
+              date_label: r['date_label'] || '',
+              time: r['time'] || '',
+              title: r['title'] || '',
+              place_name: r['place_name'] || '',
+              groupsRaw: r['groups'] || '',
+              transport: (r['transport'] || 'ground').toLowerCase(),
+              transit_note: r['transit_note'] || '',
+              memo: r['memo'] || '',
+              lat: parseFloat(r['lat']),
+              lng: parseFloat(r['lng']),
+              country: (r['country'] || '').toUpperCase(),
+              map_query: r['map_query'] || ''
+            };
+          }
+
+          // Parse groups array
+          item.groups = item.groupsRaw
+            .split(',')
+            .map(g => g.trim())
+            .filter(Boolean);
+
+          // Resolve place enrichment & fallback coordinates
+          const matchedPlace = item.place_name
+            ? placeMap.get(item.place_name.trim().toLowerCase())
+            : null;
+
+          if (matchedPlace) {
+            if (!Number.isFinite(item.lat)) item.lat = matchedPlace.lat;
+            if (!Number.isFinite(item.lng)) item.lng = matchedPlace.lng;
+            if (!item.country) item.country = matchedPlace.country;
+            if (!item.map_query) {
+              item.map_query = item.country === 'KR'
+                ? matchedPlace.name
+                : (matchedPlace.googleMapsName || matchedPlace.name);
+            }
+            item.hours = matchedPlace.hours || '';
+            item.phone = matchedPlace.phone || '';
+            item.placeNotes = matchedPlace.notes || '';
+            item.region = matchedPlace.region || '';
+          } else {
+            if (!item.country) item.country = 'KR';
+            if (!item.map_query) item.map_query = item.place_name || item.title;
+            item.hours = '';
+            item.phone = '';
+            item.placeNotes = '';
+            item.region = '';
+          }
+
+          item.isRest = item.transport === 'rest' || !Number.isFinite(item.lat) || !Number.isFinite(item.lng);
+          return item;
+        }).filter(item => item.title);
       }
-    }
 
-    // =========================================================================
-    // 5. 지도 초기화 & 3종 무료 타일 (CARTO 완전 배제)
-    // =========================================================================
-    function initMap() {
-      map = L.map('map', {
-        zoomControl: true,
-        scrollWheelZoom: true,
-      }).setView([33.44, 126.39], 10);
+      // =========================================================================
+      // 4. APPLICATION STATE
+      // =========================================================================
+      const state = {
+        places: [],
+        placeMap: new Map(),
+        itinerary: [],
+        selectedDay: 'ALL',
+        selectedGroup: 'ALL',
+        showCandidates: false,
+        activeTileLayer: 'esri_street',
+        selectedItemId: null,
+        isLive: false,
+        mapExpanded: false
+      };
 
-      // 1) 기본 지도: Esri World Street Map
-      tileLayers.esri = L.tileLayer(
-        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
-        { maxZoom: 19, attribution: '&copy; Esri' }
-      );
+      // =========================================================================
+      // 5. MAP INITIALIZATION & TILE LAYERS (ZERO API KEYS)
+      // =========================================================================
+      const TILE_LAYERS = {
+        esri_street: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+          attribution: 'Tiles &copy; Esri',
+          maxZoom: 18
+        }),
+        osm: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '&copy; OpenStreetMap contributors',
+          maxZoom: 19
+        }),
+        esri_sat: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+          attribution: 'Tiles &copy; Esri',
+          maxZoom: 18
+        })
+      };
 
-      // 2) OSM: OpenStreetMap Standard
-      tileLayers.osm = L.tileLayer(
-        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-        { maxZoom: 19, attribution: '&copy; OpenStreetMap' }
-      );
-
-      // 3) 위성: Esri World Imagery
-      tileLayers.sat = L.tileLayer(
-        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-        { maxZoom: 19, attribution: '&copy; Esri' }
-      );
-
-      tileLayers.esri.addTo(map);
-      candidateLayerGroup = L.layerGroup().addTo(map);
-      itineraryLayerGroup = L.layerGroup().addTo(map);
-    }
-
-    function switchTileLayer(type) {
-      if (!tileLayers[type] || state.activeTile === type) return;
-      if (map.hasLayer(tileLayers[state.activeTile])) {
-        map.removeLayer(tileLayers[state.activeTile]);
-      }
-      tileLayers[type].addTo(map);
-      state.activeTile = type;
-
-      ['esri', 'osm', 'sat'].forEach((key) => {
-        const btn = document.getElementById(`tile-btn-${key}`);
-        if (!btn) return;
-        btn.className = key === type
-          ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-900 text-white transition cursor-pointer'
-          : 'px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-600 hover:bg-slate-100 transition cursor-pointer';
+      const map = L.map('map', {
+        center: [33.38, 126.55],
+        zoom: 10,
+        zoomControl: false,
+        layers: [TILE_LAYERS.esri_street]
       });
-    }
 
-    // =========================================================================
-    // 6. 유틸리티: 딥링크, 색상, 카테고리, 경고 감지
-    // =========================================================================
-    function getExternalMapLink(country, query) {
-      const encoded = encodeURIComponent(query || '');
-      if (country === 'KR') {
+      L.control.zoom({ position: 'topleft' }).addTo(map);
+
+      const routeLayerGroup = L.layerGroup().addTo(map);
+      const markerLayerGroup = L.layerGroup().addTo(map);
+      const candidateLayerGroup = L.layerGroup().addTo(map);
+      const markerById = new Map();
+
+      // =========================================================================
+      // 6. HELPERS: COLORS, BADGES, DEEP LINKS, ESCAPING
+      // =========================================================================
+      function escapeHtml(str) {
+        if (!str) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function getGroupColor(groups) {
+        const hasBonjin = groups.includes('본진');
+        const hasFirst = groups.includes('첫째');
+        const hasSecond = groups.includes('둘째');
+        if (hasBonjin && hasFirst && hasSecond) return '#059669'; // 전원 emerald
+        if (hasBonjin) return '#2563eb'; // 본진 blue
+        if (hasFirst) return '#ea580c'; // 첫째 orange
+        if (hasSecond) return '#7c3aed'; // 둘째 purple
+        return '#475569';
+      }
+
+      function getGroupBadgeHtml(groups) {
+        const hasBonjin = groups.includes('본진');
+        const hasFirst = groups.includes('첫째');
+        const hasSecond = groups.includes('둘째');
+        if (hasBonjin && hasFirst && hasSecond) {
+          return '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">전원</span>';
+        }
+        return groups.map(g => {
+          if (g === '본진') return '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">본진 4인</span>';
+          if (g === '첫째') return '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-orange-50 text-orange-700 border border-orange-200">첫째</span>';
+          if (g === '둘째') return '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200">둘째</span>';
+          return `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700">${escapeHtml(g)}</span>`;
+        }).join(' ');
+      }
+
+      function getCategoryMeta(category) {
+        switch (category) {
+          case 'Dining': return { label: '식당', color: '#f59e0b' };
+          case 'Cafe & Bakery': return { label: '카페', color: '#0d9488' };
+          case 'Activity & Sightseeing': return { label: '관광/체험', color: '#9333ea' };
+          case 'Lodging': return { label: '숙소', color: '#64748b' };
+          case 'Shopping': return { label: '쇼핑', color: '#ec4899' };
+          default: return { label: '기타', color: '#64748b' };
+        }
+      }
+
+      function getMapLink(country, query) {
+        const q = encodeURIComponent(query || '');
+        if (country === 'KR') {
+          return {
+            url: `https://map.naver.com/p/search/${q}`,
+            label: '네이버 지도',
+            btnClass: 'bg-[#03C75A] hover:bg-[#02b351] text-white'
+          };
+        }
         return {
-          url: `https://map.naver.com/p/search/${encoded}`,
-          label: '네이버 지도',
-          btnClass: 'bg-emerald-600 hover:bg-emerald-700 text-white',
+          url: `https://www.google.com/maps/search/?api=1&query=${q}`,
+          label: '구글 지도',
+          btnClass: 'bg-blue-600 hover:bg-blue-700 text-white'
         };
       }
-      return {
-        url: `https://www.google.com/maps/search/?api=1&query=${encoded}`,
-        label: '구글 지도',
-        btnClass: 'bg-blue-600 hover:bg-blue-700 text-white',
-      };
-    }
 
-    function getGroupColor(groups) {
-      const hasMain = groups.includes('본진');
-      const hasFirst = groups.includes('첫째');
-      const hasSecond = groups.includes('둘째');
-      if (hasMain && hasFirst && hasSecond) return '#059669'; // 전원 (에메랄드)
-      if (!hasMain && hasFirst && hasSecond) return '#ea580c'; // 첫째·둘째 (오렌지)
-      if (!hasMain && !hasFirst && hasSecond) return '#7c3aed'; // 둘째 단독 (퍼플)
-      return '#2563eb'; // 본진 / 본진+첫째 (블루)
-    }
-
-    function getGroupBadgeHtml(groups) {
-      const hasMain = groups.includes('본진');
-      const hasFirst = groups.includes('첫째');
-      const hasSecond = groups.includes('둘째');
-      if (hasMain && hasFirst && hasSecond) {
-        return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">전원 6인</span>`;
-      }
-      if (hasMain && hasFirst) {
-        return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800">본진·첫째</span>`;
-      }
-      if (hasFirst && hasSecond) {
-        return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-orange-100 text-orange-800">첫째·둘째</span>`;
-      }
-      if (hasSecond) {
-        return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-800">둘째</span>`;
-      }
-      return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800">아빠·엄마·사위·아기</span>`;
-    }
-
-    function getCategoryColor(category) {
-      if (category === '식당') return '#ef4444';
-      if (category === '카페') return '#f59e0b';
-      if (category === '관광/체험') return '#10b981';
-      if (category === '숙소') return '#6366f1';
-      return '#64748b';
-    }
-
-    function hasWarningNote(text) {
-      if (!text) return false;
-      return /⚠️|경고|주의|확인 필요|휴업|휴무|까지만|마감/.test(text);
-    }
-
-    function createNumberedIcon(text, bgColor, isActive = false) {
-      const size = isActive ? 34 : 28;
-      const border = isActive ? '3px solid #ffffff' : '2px solid #ffffff';
-      const shadow = isActive
-        ? '0 0 0 3px rgba(37, 99, 235, 0.35), 0 6px 14px rgba(15, 23, 42, 0.3)'
-        : '0 3px 8px rgba(15, 23, 42, 0.25)';
-      return L.divIcon({
-        className: 'custom-marker-icon',
-        html: `<div style="width:${size}px;height:${size}px;border-radius:9999px;background:${bgColor};color:#fff;font-weight:800;font-size:${text.length > 2 ? 10 : 12}px;display:flex;align-items:center;justify-content:center;border:${border};box-shadow:${shadow};">${text}</div>`,
-        iconSize: [size, size],
-        iconAnchor: [size / 2, size / 2],
-        popupAnchor: [0, -size / 2],
-      });
-    }
-
-    function createCandidateIcon(color) {
-      return L.divIcon({
-        className: 'custom-marker-icon',
-        html: `<div style="width:14px;height:14px;border-radius:9999px;background:${color};border:2px solid #ffffff;box-shadow:0 2px 5px rgba(15,23,42,0.32);opacity:0.95;"></div>`,
-        iconSize: [14, 14],
-        iconAnchor: [7, 7],
-        popupAnchor: [0, -8],
-      });
-    }
-
-    // =========================================================================
-    // 7. 필터링 로직
-    // =========================================================================
-    function getFilteredItinerary(dayId = state.activeDay) {
-      return state.itinerary.filter((item) => {
-        const dayMatch = dayId === 'all' || item.day === dayId;
-        const groupMatch = state.activeGroup === 'all' || item.groups.includes(state.activeGroup);
-        return dayMatch && groupMatch;
-      });
-    }
-
-    function getUnscheduledCandidates() {
-      const scheduledNames = new Set(
-        state.itinerary.map((i) => (i.place_name || '').trim().toLowerCase())
-      );
-      return state.places.filter((p) => {
-        const isScheduled = scheduledNames.has((p.Name || '').trim().toLowerCase());
-        if (isScheduled) return false;
-        if (state.candidateCategory === 'all') return true;
-        return p.Category === state.candidateCategory;
-      });
-    }
-
-    // =========================================================================
-    // 8. UI 컨트롤 렌더링
-    // =========================================================================
-    function renderControls() {
-      // 날짜 탭
-      const dayTabsEl = document.getElementById('day-tabs');
-      dayTabsEl.innerHTML = DAY_META.map((d) => {
-        const active = state.activeDay === d.id;
-        const isSplit = d.id === '4';
-        let cls = 'px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer ';
-        if (active) {
-          cls += isSplit ? 'bg-amber-500 text-white shadow-sm' : 'bg-slate-900 text-white shadow-sm';
-        } else {
-          cls += isSplit
-            ? 'bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200'
-            : 'bg-slate-100 text-slate-600 hover:bg-slate-200';
-        }
-        return `<button type="button" onclick="selectDay('${d.id}')" class="${cls}">${d.tabLabel}</button>`;
-      }).join('');
-
-      // 인원 필터
-      const memberEl = document.getElementById('member-filters');
-      memberEl.innerHTML = GROUP_FILTERS.map((g) => {
-        const active = state.activeGroup === g.id;
-        const cls = active
-          ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-900 text-white shadow-sm whitespace-nowrap transition cursor-pointer'
-          : 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 whitespace-nowrap transition cursor-pointer';
-        return `
-          <button type="button" onclick="selectGroup('${g.id}')" class="${cls}">
-            <span class="w-2 h-2 rounded-full shrink-0" style="background:${active ? '#ffffff' : g.dot}"></span>
-            <span>${g.label}</span>
-          </button>
-        `;
-      }).join('');
-
-      // 후보 장소 토글
-      const scheduledNames = new Set(state.itinerary.map((i) => (i.place_name || '').trim().toLowerCase()));
-      const allUnscheduledCount = state.places.filter(
-        (p) => !scheduledNames.has((p.Name || '').trim().toLowerCase())
-      ).length;
-
-      const candBtn = document.getElementById('candidate-toggle-btn');
-      const candBadge = document.getElementById('candidate-count-badge');
-      const subBar = document.getElementById('candidate-subfilter-bar');
-
-      candBadge.textContent = allUnscheduledCount;
-      if (state.showCandidates) {
-        candBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold border border-indigo-600 bg-indigo-600 text-white shadow-sm whitespace-nowrap transition active:scale-95 shrink-0 cursor-pointer';
-        candBadge.className = 'px-1.5 py-0.2 rounded-full bg-white/20 text-white text-[10px]';
-        subBar.classList.remove('hidden');
-        subBar.classList.add('flex');
-      } else {
-        candBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 shadow-sm whitespace-nowrap transition active:scale-95 shrink-0 cursor-pointer';
-        candBadge.className = 'px-1.5 py-0.2 rounded-full bg-slate-100 text-slate-600 text-[10px]';
-        subBar.classList.add('hidden');
-        subBar.classList.remove('flex');
+      function hasWarningKeyword(notes) {
+        if (!notes) return false;
+        return /(휴무|이전|임시\s*휴업|주의|마감)/.test(notes);
       }
 
-      // 후보 카테고리 범례 & 필터
-      const pillsEl = document.getElementById('candidate-category-pills');
-      pillsEl.innerHTML = CANDIDATE_CATEGORIES.map((c) => {
-        const active = state.candidateCategory === c.id;
-        return `
-          <button
-            type="button"
-            onclick="selectCandidateCategory('${c.id}')"
-            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap transition cursor-pointer ${
-              active
-                ? 'bg-slate-900 text-white shadow-sm'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-            }"
-          >
-            <span class="w-2 h-2 rounded-full shrink-0" style="background:${active ? '#ffffff' : c.color}"></span>
-            <span>${c.label}</span>
-          </button>
-        `;
-      }).join('');
-    }
-
-    function selectDay(dayId) {
-      state.activeDay = dayId;
-      state.activeItemId = null;
-      renderAll();
-    }
-
-    function selectGroup(groupId) {
-      state.activeGroup = groupId;
-      state.activeItemId = null;
-      renderAll();
-    }
-
-    function toggleCandidates() {
-      state.showCandidates = !state.showCandidates;
-      renderControls();
-      renderCandidatePins();
-    }
-
-    function selectCandidateCategory(catId) {
-      state.candidateCategory = catId;
-      renderControls();
-      renderCandidatePins();
-    }
-
-    // =========================================================================
-    // 9. 지도 렌더링 (일정 마커/경로 + 후보 장소 핀)
-    // =========================================================================
-    function updateMapOverlays(items) {
-      const badge = document.getElementById('region-badge');
-      const hasKR = items.some((i) => i.country === 'KR');
-      const hasJP = items.some((i) => i.country === 'JP');
-
-      if (hasKR && hasJP) {
-        badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold shadow-sm backdrop-blur-md border bg-amber-50/95 text-amber-900 border-amber-200';
-        badge.textContent = '🇰🇷↔🇯🇵 한·일 통합 · 네이버/구글 자동 전환';
-      } else if (hasJP) {
-        badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold shadow-sm backdrop-blur-md border bg-blue-50/95 text-blue-800 border-blue-200';
-        badge.textContent = '🇯🇵 일본 · 구글 지도 연동';
-      } else {
-        badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold shadow-sm backdrop-blur-md border bg-emerald-50/95 text-emerald-800 border-emerald-200';
-        badge.textContent = '🇰🇷 한국 · 네이버 지도 연동';
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('opacity-0');
+        el.classList.add('opacity-100');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.remove('opacity-100');
+          el.classList.add('opacity-0');
+        }, 2400);
       }
-    }
 
-    function renderCandidatePins() {
-      candidateLayerGroup.clearLayers();
-      if (!state.showCandidates) return;
+      // =========================================================================
+      // 7. FILTERING & CANDIDATE DERIVATION
+      // =========================================================================
+      function getFilteredItinerary() {
+        return state.itinerary.filter(item => {
+          const dayMatch = state.selectedDay === 'ALL' || String(item.day) === String(state.selectedDay);
+          const groupMatch = state.selectedGroup === 'ALL' || item.groups.includes(state.selectedGroup);
+          return dayMatch && groupMatch;
+        });
+      }
 
-      const candidates = getUnscheduledCandidates();
-      candidates.forEach((p) => {
-        const color = getCategoryColor(p.Category);
-        const query = p.Country === 'KR' ? p.Name : (p['Google Maps Name'] || p.Name);
-        const link = getExternalMapLink(p.Country, query);
-        const isWarn = hasWarningNote(p.Notes);
+      function getCandidatePlaces() {
+        const scheduledNames = new Set(
+          state.itinerary
+            .map(i => (i.place_name || '').trim().toLowerCase())
+            .filter(Boolean)
+        );
+        return state.places.filter(p => {
+          if (!Number.isFinite(p.lat) || !Number.isFinite(p.lng)) return false;
+          if ((p.category || '').toLowerCase() === 'transport') return false;
+          if (scheduledNames.has(p.name.trim().toLowerCase())) return false;
+          return true;
+        });
+      }
 
-        const marker = L.marker([p.Lat, p.Lng], {
-          icon: createCandidateIcon(color),
-          zIndexOffset: -100,
-        }).addTo(candidateLayerGroup);
-
-        marker.bindPopup(`
-          <div class="min-w-[205px] max-w-[245px]">
-            <div class="flex items-center justify-between gap-2 mb-1">
-              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold text-white" style="background:${color}">${p.Category}${p.Subcategory ? ' · ' + p.Subcategory : ''}</span>
-              <span class="text-[11px] font-semibold text-slate-400">${p.Region || ''}</span>
-            </div>
-            <div class="font-extrabold text-slate-900 text-sm leading-snug">${p.Name}</div>
-            ${p.Hours ? `<div class="text-[11px] text-slate-500 mt-1">🕒 ${p.Hours}</div>` : ''}
-            ${p.Notes ? `
-              <div class="text-xs mt-1.5 px-2 py-1.5 rounded-lg ${isWarn ? 'bg-amber-50 text-amber-900 border border-amber-200 font-semibold' : 'bg-slate-50 text-slate-600'}">
-                ${p.Notes}
-              </div>
-            ` : ''}
-            <a href="${link.url}" target="_blank" rel="noopener noreferrer"
-               class="mt-2.5 inline-flex items-center justify-center w-full px-2.5 py-1.5 rounded-xl text-xs font-bold ${link.btnClass} no-underline">
-              ${link.label} 열기 ↗
-            </a>
-          </div>
-        `);
-      });
-    }
-
-    function renderMap() {
-      itineraryLayerGroup.clearLayers();
-      markerMap = {};
-      const items = getFilteredItinerary();
-      updateMapOverlays(items);
-
-      const bounds = [];
-
-      // 일자별 연속 동선 (flight: 점선, ground: 실선)
-      const byDay = {};
-      items.forEach((item) => {
-        if (!byDay[item.day]) byDay[item.day] = [];
-        byDay[item.day].push(item);
-      });
-
-      Object.values(byDay).forEach((dayItems) => {
-        for (let i = 0; i < dayItems.length - 1; i++) {
-          const curr = dayItems[i];
-          const next = dayItems[i + 1];
-          const sharesGroup = curr.groups.some((g) => next.groups.includes(g));
-          if (!sharesGroup) continue;
-
-          const isFlight = curr.transport === 'flight';
-          const dist = Math.hypot(curr.lat - next.lat, curr.lng - next.lng);
-          if (dist < 0.0005) continue;
-
-          L.polyline(
-            [
-              [curr.lat, curr.lng],
-              [next.lat, next.lng],
-            ],
-            {
-              color: getGroupColor(curr.groups),
-              weight: isFlight ? 2.5 : 3,
-              opacity: isFlight ? 0.85 : 0.65,
-              dashArray: isFlight ? '7, 7' : null,
-            }
-          ).addTo(itineraryLayerGroup);
-        }
-      });
-
-      // 마커 배치
-      items.forEach((item, idx) => {
-        const color = getGroupColor(item.groups);
-        const link = getExternalMapLink(item.country, item.map_query || item.place_name);
-        const label = state.activeDay === 'all' ? `D${item.day}` : String(idx + 1);
-        const isWarn = hasWarningNote(item.memo);
-
-        const marker = L.marker([item.lat, item.lng], {
-          icon: createNumberedIcon(label, color, state.activeItemId === item.id),
-          zIndexOffset: 200,
-        }).addTo(itineraryLayerGroup);
-
-        marker.bindPopup(`
-          <div class="min-w-[205px] max-w-[245px]">
-            <div class="flex items-center justify-between gap-2 mb-1">
-              <span class="text-[11px] font-bold text-slate-500">${item.time || '시간 미정'}</span>
-              ${getGroupBadgeHtml(item.groups)}
-            </div>
-            <div class="font-extrabold text-slate-900 text-sm leading-snug">${item.title}</div>
-            ${item.hours ? `<div class="text-[11px] text-slate-500 mt-1">🕒 ${item.hours}</div>` : ''}
-            ${item.memo ? `
-              <div class="text-xs mt-1.5 ${isWarn ? 'bg-amber-50 text-amber-900 border border-amber-200 px-2 py-1.5 rounded-lg font-medium' : 'text-slate-600'}">
-                ${item.memo}
-              </div>
-            ` : ''}
-            <a href="${link.url}" target="_blank" rel="noopener noreferrer"
-               class="mt-2.5 inline-flex items-center justify-center w-full px-2.5 py-1.5 rounded-xl text-xs font-bold ${link.btnClass} no-underline">
-              ${link.label} 열기 ↗
-            </a>
-          </div>
-        `);
-
-        marker.on('click', () => {
-          highlightCardFromMap(item.id);
+      // =========================================================================
+      // 8. RENDERING: DAY TABS, GROUP CHIPS, TIMELINE, MAP
+      // =========================================================================
+      function renderDayTabs() {
+        const container = document.getElementById('day-tabs');
+        const daysMap = new Map();
+        state.itinerary.forEach(item => {
+          if (!daysMap.has(item.day)) {
+            const shortDate = (item.date_label || '').replace(/\s*\([^)]*\)/, '').trim();
+            daysMap.set(item.day, shortDate);
+          }
         });
 
-        markerMap[item.id] = marker;
-        bounds.push([item.lat, item.lng]);
-      });
+        const sortedDays = Array.from(daysMap.entries()).sort((a, b) => a[0] - b[0]);
+        let html = `<button data-day="ALL" class="day-tab shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold transition-all border ${
+          state.selectedDay === 'ALL'
+            ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
+            : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+        }">전체</button>`;
 
-      renderCandidatePins();
+        sortedDays.forEach(([day, shortDate]) => {
+          const active = String(state.selectedDay) === String(day);
+          html += `<button data-day="${day}" class="day-tab shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold transition-all border ${
+            active
+              ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
+              : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+          }">Day ${day}${shortDate ? ` (${escapeHtml(shortDate)})` : ''}</button>`;
+        });
 
-      // Day 1은 제주 시내·애월·한림 동선이 한눈에 보이도록 제주 중심으로 초기 줌
-      if (state.activeDay === '1' && state.activeGroup !== '둘째') {
-        map.setView([33.44, 126.38], 10);
-      } else if (bounds.length === 1) {
-        map.setView(bounds[0], 13);
-      } else if (bounds.length > 1) {
-        map.fitBounds(bounds, { padding: [36, 36], maxZoom: 13 });
-      }
-    }
-
-    function quickZoom(target) {
-      if (target === 'jeju') {
-        map.flyTo([33.42, 126.36], 10, { duration: 0.6 });
-      } else if (target === 'fukuoka') {
-        map.flyTo([33.59, 130.42], 13, { duration: 0.6 });
-      } else {
-        const items = getFilteredItinerary();
-        const coords = items.map((i) => [i.lat, i.lng]);
-        if (coords.length > 1) {
-          map.fitBounds(coords, { padding: [36, 36], maxZoom: 12 });
-        }
-      }
-    }
-
-    // =========================================================================
-    // 10. 타임라인 렌더링 & 양방향 동기화
-    // =========================================================================
-    function renderTimeline() {
-      const headerEl = document.getElementById('timeline-header');
-      const listEl = document.getElementById('timeline-list');
-      const meta = DAY_META.find((d) => d.id === state.activeDay) || DAY_META[0];
-
-      headerEl.innerHTML = `
-        <h2 class="text-base sm:text-lg font-extrabold text-slate-900">${meta.title}</h2>
-        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">${meta.subtitle}</p>
-      `;
-
-      // '전체' 탭: 일자별 요약 카드
-      if (state.activeDay === 'all') {
-        listEl.innerHTML = DAY_META.slice(1).map((d) => {
-          const dayItems = getFilteredItinerary(d.id);
-          const hasKR = dayItems.some((i) => i.country === 'KR');
-          const hasJP = dayItems.some((i) => i.country === 'JP');
-          const regionText = hasKR && hasJP ? '🇰🇷↔🇯🇵 이동' : hasJP ? '🇯🇵 후쿠오카' : '🇰🇷 제주';
-          const badgeCls = hasKR && hasJP
-            ? 'bg-amber-100 text-amber-800'
-            : hasJP
-            ? 'bg-blue-100 text-blue-800'
-            : 'bg-emerald-100 text-emerald-800';
-
-          return `
-            <button
-              type="button"
-              onclick="selectDay('${d.id}')"
-              class="w-full text-left bg-white hover:bg-slate-50 border border-slate-200 rounded-2xl p-4 shadow-sm transition active:scale-[0.99] cursor-pointer"
-            >
-              <div class="flex items-center justify-between gap-2 mb-1">
-                <span class="text-xs font-extrabold px-2 py-0.5 rounded-full ${badgeCls}">${regionText}</span>
-                <span class="text-xs font-semibold text-slate-400">일정 ${dayItems.length}건 →</span>
-              </div>
-              <div class="text-sm sm:text-base font-bold text-slate-900">${d.title}</div>
-              <p class="text-xs text-slate-500 mt-1 leading-relaxed">${d.subtitle}</p>
-            </button>
-          `;
-        }).join('');
-        return;
+        container.innerHTML = html;
+        container.querySelectorAll('.day-tab').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.selectedDay = btn.dataset.day;
+            state.selectedItemId = null;
+            renderAll(true);
+          });
+        });
       }
 
-      const items = getFilteredItinerary();
-      if (items.length === 0) {
-        listEl.innerHTML = `
-          <div class="bg-white border border-dashed border-slate-300 rounded-2xl p-8 text-center text-sm text-slate-500">
-            선택하신 인원의 일정이 없는 날입니다.
-          </div>
-        `;
-        return;
+      function renderGroupChips() {
+        document.querySelectorAll('.group-chip').forEach(btn => {
+          const g = btn.dataset.group;
+          const active = state.selectedGroup === g;
+          btn.className = 'group-chip px-2.5 py-1 rounded-full text-xs font-semibold transition-all border shrink-0 ';
+          if (active) {
+            if (g === '본진') btn.className += 'bg-blue-600 text-white border-blue-600 shadow-sm';
+            else if (g === '첫째') btn.className += 'bg-orange-600 text-white border-orange-600 shadow-sm';
+            else if (g === '둘째') btn.className += 'bg-purple-600 text-white border-purple-600 shadow-sm';
+            else btn.className += 'bg-slate-800 text-white border-slate-800 shadow-sm';
+          } else {
+            btn.className += 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100';
+          }
+        });
       }
 
-      listEl.innerHTML = items.map((item, idx) => {
-        const isActive = state.activeItemId === item.id;
-        const color = getGroupColor(item.groups);
-        const link = getExternalMapLink(item.country, item.map_query || item.place_name);
-        const isWarn = hasWarningNote(item.memo);
+      function renderCandidateToggle() {
+        const candidates = getCandidatePlaces();
+        const btn = document.getElementById('btn-candidates');
+        const label = document.getElementById('candidate-btn-label');
+        const legend = document.getElementById('candidate-legend');
 
-        const cardHtml = `
-          <article
-            id="card-${item.id}"
-            onclick="focusItemOnMap('${item.id}')"
-            class="bg-white rounded-2xl p-4 border transition cursor-pointer ${
-              isActive
-                ? 'border-blue-500 ring-2 ring-blue-100 shadow-md'
-                : 'border-slate-200 hover:border-slate-300 shadow-sm'
-            }"
-          >
-            <div class="flex items-start gap-3">
-              <div
-                class="w-7 h-7 rounded-full text-white text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5 shadow-sm"
-                style="background:${color}"
-              >
-                ${idx + 1}
-              </div>
-
-              <div class="min-w-0 flex-1">
-                <div class="flex flex-wrap items-center justify-between gap-1.5 mb-1">
-                  <span class="text-xs font-extrabold text-slate-500">${item.time || '시간 미정'}</span>
-                  ${getGroupBadgeHtml(item.groups)}
-                </div>
-
-                <h3 class="text-sm sm:text-[15px] font-bold text-slate-900 leading-snug">
-                  ${item.title}
-                </h3>
-
-                ${item.hours ? `<div class="text-[11px] font-medium text-slate-400 mt-1">🕒 ${item.hours}</div>` : ''}
-
-                ${item.memo ? `
-                  <div class="text-xs mt-1.5 leading-relaxed ${
-                    isWarn
-                      ? 'bg-amber-50 border border-amber-200 text-amber-900 px-2.5 py-2 rounded-xl font-medium'
-                      : 'text-slate-600'
-                  }">
-                    ${item.memo}
-                  </div>
-                ` : ''}
-
-                <div class="mt-3 flex items-center justify-between gap-2">
-                  <span class="text-[11px] font-medium text-slate-400">
-                    ${item.country === 'KR' ? '🇰🇷 한국' : '🇯🇵 일본'}
-                  </span>
-                  <a
-                    href="${link.url}"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onclick="event.stopPropagation()"
-                    class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold ${link.btnClass} shadow-sm transition active:scale-95"
-                  >
-                    <span>${link.label}</span>
-                    <span>↗</span>
-                  </a>
-                </div>
-              </div>
-            </div>
-          </article>
-        `;
-
-        const transitHtml = item.transit_note
-          ? `<div class="flex items-center pl-7 py-0.5">
-               <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-200/75 text-slate-600 text-[11px] font-semibold">
-                 <span>${item.transit_note}</span>
-               </div>
-             </div>`
-          : '';
-
-        return cardHtml + transitHtml;
-      }).join('');
-    }
-
-    function focusItemOnMap(itemId) {
-      state.activeItemId = itemId;
-      const item = state.itinerary.find((i) => i.id === itemId);
-      if (!item) return;
-
-      document.querySelectorAll('[id^="card-"]').forEach((el) => {
-        el.classList.remove('border-blue-500', 'ring-2', 'ring-blue-100', 'shadow-md');
-        el.classList.add('border-slate-200', 'shadow-sm');
-      });
-      const activeCard = document.getElementById(`card-${itemId}`);
-      if (activeCard) {
-        activeCard.classList.remove('border-slate-200', 'shadow-sm');
-        activeCard.classList.add('border-blue-500', 'ring-2', 'ring-blue-100', 'shadow-md');
-      }
-
-      map.flyTo([item.lat, item.lng], 14, { duration: 0.6 });
-      const marker = markerMap[itemId];
-      if (marker) {
-        setTimeout(() => marker.openPopup(), 250);
-      }
-    }
-
-    function highlightCardFromMap(itemId) {
-      state.activeItemId = itemId;
-      document.querySelectorAll('[id^="card-"]').forEach((el) => {
-        el.classList.remove('border-blue-500', 'ring-2', 'ring-blue-100', 'shadow-md');
-        el.classList.add('border-slate-200', 'shadow-sm');
-      });
-      const activeCard = document.getElementById(`card-${itemId}`);
-      if (activeCard) {
-        activeCard.classList.remove('border-slate-200', 'shadow-sm');
-        activeCard.classList.add('border-blue-500', 'ring-2', 'ring-blue-100', 'shadow-md');
-        activeCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }
-    }
-
-    function renderAll() {
-      renderControls();
-      renderTimeline();
-      renderMap();
-    }
-
-    // =========================================================================
-    // 11. 초기화 및 이벤트 바인딩
-    // =========================================================================
-    window.addEventListener('DOMContentLoaded', () => {
-      initMap();
-      updateStatusBadge();
-      renderAll();
-
-      // 백그라운드에서 Google 시트 실시간 CSV 로드 시도
-      fetchLiveSheetData(false);
-
-      // 인원별 동선 접기/펼치기
-      const swimBtn = document.getElementById('toggle-swimlane-btn');
-      const swimPanel = document.getElementById('swimlane-panel');
-      const swimChevron = document.getElementById('swimlane-chevron');
-      swimBtn.addEventListener('click', () => {
-        const isHidden = swimPanel.classList.toggle('hidden');
-        swimBtn.setAttribute('aria-expanded', String(!isHidden));
-        swimChevron.classList.toggle('rotate-180', !isHidden);
-        setTimeout(() => map.invalidateSize(), 260);
-      });
-
-      // 모바일 지도 크기 토글 (38vh <-> 62vh)
-      const mobileToggle = document.getElementById('mobile-map-toggle');
-      const mapWrapper = document.getElementById('map-wrapper');
-      mobileToggle.addEventListener('click', () => {
-        state.mobileMapExpanded = !state.mobileMapExpanded;
-        if (state.mobileMapExpanded) {
-          mapWrapper.classList.remove('h-[38vh]');
-          mapWrapper.classList.add('h-[62vh]');
-          mobileToggle.textContent = '↕ 지도 작게';
+        label.textContent = `후보 장소 (${candidates.length})`;
+        if (state.showCandidates) {
+          btn.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border transition-all bg-amber-500 text-white border-amber-600 shadow-sm shrink-0';
+          legend.classList.remove('hidden');
         } else {
-          mapWrapper.classList.remove('h-[62vh]');
-          mapWrapper.classList.add('h-[38vh]');
-          mobileToggle.textContent = '↕ 지도 크게';
+          btn.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border transition-all bg-white text-slate-600 border-slate-300 hover:bg-slate-100 shrink-0';
+          legend.classList.add('hidden');
         }
-        setTimeout(() => map.invalidateSize(), 280);
+      }
+
+      function renderTimeline(filtered) {
+        const listEl = document.getElementById('timeline-list');
+        const summaryEl = document.getElementById('summary-count');
+        const mappableCount = filtered.filter(i => !i.isRest).length;
+
+        summaryEl.textContent = `총 ${filtered.length}개 일정 (지도 표시 ${mappableCount}곳)`;
+
+        if (filtered.length === 0) {
+          listEl.innerHTML = `
+            <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-500 text-sm">
+              선택한 조건에 해당하는 일정이 없습니다.
+            </div>`;
+          return;
+        }
+
+        let html = '';
+        let currentDayHeader = null;
+        let stopNumber = 0;
+
+        filtered.forEach(item => {
+          // Day Divider when viewing ALL days
+          if (state.selectedDay === 'ALL' && currentDayHeader !== item.day) {
+            currentDayHeader = item.day;
+            html += `
+              <div class="pt-2 pb-1 flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-md bg-slate-800 text-white text-xs font-bold">Day ${item.day}</span>
+                <span class="text-xs font-bold text-slate-600">${escapeHtml(item.date_label)}</span>
+                <div class="flex-1 h-px bg-slate-200"></div>
+              </div>`;
+          }
+
+          if (item.isRest) {
+            // Subtle dashed rest card
+            html += `
+              <div id="card-${escapeHtml(item.id)}" class="rounded-xl border border-dashed border-slate-300 bg-slate-100/70 px-3.5 py-3 text-slate-600">
+                <div class="flex items-center justify-between gap-2 mb-1">
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs font-bold text-slate-500">☕ ${escapeHtml(item.time)}</span>
+                    ${getGroupBadgeHtml(item.groups)}
+                  </div>
+                  <span class="text-[11px] font-medium text-slate-400">휴식 · 이동</span>
+                </div>
+                <div class="text-sm font-bold text-slate-700">${escapeHtml(item.title)}</div>
+                ${item.memo ? `<p class="text-xs text-slate-500 mt-1">${escapeHtml(item.memo)}</p>` : ''}
+              </div>`;
+            return;
+          }
+
+          stopNumber += 1;
+          const pinColor = getGroupColor(item.groups);
+          const mapLink = getMapLink(item.country, item.map_query);
+          const isFlight = item.transport === 'flight';
+          const isSelected = state.selectedItemId === item.id;
+
+          html += `
+            <article id="card-${escapeHtml(item.id)}" data-id="${escapeHtml(item.id)}"
+              class="timeline-card cursor-pointer bg-white rounded-2xl border ${isSelected ? 'border-blue-600 bg-blue-50/40' : 'border-slate-200/90 hover:border-slate-300'} p-3.5 shadow-sm transition-all">
+              <div class="flex items-start gap-3">
+                <!-- Number Badge -->
+                <div class="shrink-0 w-7 h-7 rounded-full text-white text-xs font-bold flex items-center justify-center shadow-sm mt-0.5"
+                     style="background-color: ${pinColor}">
+                  ${stopNumber}
+                </div>
+
+                <!-- Content -->
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="text-xs font-bold text-slate-500">${escapeHtml(item.time)}</span>
+                      ${isFlight ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200">✈ 항공</span>' : ''}
+                      ${getGroupBadgeHtml(item.groups)}
+                    </div>
+                  </div>
+
+                  <h3 class="text-sm sm:text-[15px] font-bold text-slate-900 mt-1 leading-snug">
+                    ${escapeHtml(item.title)}
+                  </h3>
+
+                  ${item.transit_note ? `
+                    <div class="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
+                      <span>${isFlight ? '✈' : '🚗'}</span>
+                      <span>${escapeHtml(item.transit_note)}</span>
+                    </div>` : ''}
+
+                  ${item.memo ? `
+                    <p class="mt-1.5 text-xs text-slate-600 leading-relaxed">${escapeHtml(item.memo)}</p>` : ''}
+
+                  <!-- Enriched Place Info (Hours & Phone) -->
+                  ${(item.hours || item.phone) ? `
+                    <div class="mt-2 pt-2 border-t border-slate-100 flex flex-col gap-0.5 text-[11px] text-slate-500">
+                      ${item.hours ? `<div>🕒 ${escapeHtml(item.hours)}</div>` : ''}
+                      ${item.phone ? `<div>📞 <a href="tel:${escapeHtml(item.phone)}" onclick="event.stopPropagation()" class="hover:underline text-slate-600">${escapeHtml(item.phone)}</a></div>` : ''}
+                    </div>` : ''}
+
+                  <!-- External Map Deep Link -->
+                  <div class="mt-2.5 flex items-center justify-between gap-2">
+                    <span class="text-[11px] text-slate-400 truncate">${escapeHtml(item.place_name)}</span>
+                    <a href="${mapLink.url}" target="_blank" rel="noopener noreferrer"
+                       onclick="event.stopPropagation()"
+                       class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${mapLink.btnClass}">
+                      <span>${mapLink.label}</span>
+                      <span>↗</span>
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </article>`;
+        });
+
+        listEl.innerHTML = html;
+
+        // Bind card click -> flyTo map marker
+        listEl.querySelectorAll('.timeline-card').forEach(card => {
+          card.addEventListener('click', () => {
+            const id = card.dataset.id;
+            focusItemOnMap(id);
+          });
+        });
+      }
+
+      function renderMap(filtered, shouldFitBounds) {
+        routeLayerGroup.clearLayers();
+        markerLayerGroup.clearLayers();
+        markerById.clear();
+
+        const mappable = filtered.filter(i => !i.isRest);
+        const boundsLatLngs = [];
+
+        // Draw polylines between consecutive mappable stops (skipping rest cards seamlessly)
+        for (let i = 0; i < mappable.length - 1; i++) {
+          const curr = mappable[i];
+          const next = mappable[i + 1];
+          // Only connect if same day or viewing single day, and avoid weird cross-group jumps if viewing ALL groups
+          const isFlight = curr.transport === 'flight';
+          const color = isFlight ? '#0284c7' : getGroupColor(curr.groups);
+          L.polyline(
+            [[curr.lat, curr.lng], [next.lat, next.lng]],
+            {
+              color: color,
+              weight: isFlight ? 2.5 : 3.5,
+              opacity: isFlight ? 0.75 : 0.7,
+              dashArray: isFlight ? '7, 7' : null
+            }
+          ).addTo(routeLayerGroup);
+        }
+
+        // Draw numbered markers
+        mappable.forEach((item, idx) => {
+          const num = idx + 1;
+          const color = getGroupColor(item.groups);
+          const isSelected = state.selectedItemId === item.id;
+
+          const icon = L.divIcon({
+            className: 'custom-num-marker',
+            html: `<div class="marker-pin ${isSelected ? 'active-pin' : ''}" style="background-color:${color}">${num}</div>`,
+            iconSize: [28, 28],
+            iconAnchor: [14, 14],
+            popupAnchor: [0, -14]
+          });
+
+          const mapLink = getMapLink(item.country, item.map_query);
+          const popupHtml = `
+            <div>
+              <div class="flex items-center gap-1.5 mb-1">
+                <span class="text-[11px] font-bold text-slate-500">Day ${item.day} · ${escapeHtml(item.time)}</span>
+              </div>
+              <div class="text-sm font-bold text-slate-900 leading-snug">${escapeHtml(item.title)}</div>
+              ${item.memo ? `<div class="text-xs text-slate-600 mt-1">${escapeHtml(item.memo)}</div>` : ''}
+              ${item.hours ? `<div class="text-[11px] text-slate-500 mt-1">🕒 ${escapeHtml(item.hours)}</div>` : ''}
+              <div class="mt-2.5 flex justify-end">
+                <a href="${mapLink.url}" target="_blank" rel="noopener noreferrer"
+                   class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold ${mapLink.btnClass}">
+                  ${mapLink.label} ↗
+                </a>
+              </div>
+            </div>`;
+
+          const marker = L.marker([item.lat, item.lng], { icon })
+            .bindPopup(popupHtml)
+            .addTo(markerLayerGroup);
+
+          marker.on('click', () => {
+            selectCardFromMap(item.id);
+          });
+
+          markerById.set(item.id, marker);
+          boundsLatLngs.push([item.lat, item.lng]);
+        });
+
+        // Candidate Pins Layer
+        renderCandidateMarkers();
+
+        // Check if bounding box is wide (e.g. spans mainland KR, Jeju, or Fukuoka)
+        const quickZoomBar = document.getElementById('quick-zoom-bar');
+        if (boundsLatLngs.length > 0) {
+          const bounds = L.latLngBounds(boundsLatLngs);
+          const latSpan = bounds.getNorth() - bounds.getSouth();
+          const lngSpan = bounds.getEast() - bounds.getWest();
+          if (latSpan > 1.2 || lngSpan > 1.2) {
+            quickZoomBar.classList.remove('hidden');
+          } else {
+            quickZoomBar.classList.add('hidden');
+          }
+
+          if (shouldFitBounds) {
+            if (boundsLatLngs.length === 1) {
+              map.setView(boundsLatLngs[0], 13);
+            } else {
+              map.fitBounds(bounds, { padding: [36, 36], maxZoom: 14 });
+            }
+          }
+        } else {
+          quickZoomBar.classList.add('hidden');
+        }
+      }
+
+      function renderCandidateMarkers() {
+        candidateLayerGroup.clearLayers();
+        if (!state.showCandidates) return;
+
+        const candidates = getCandidatePlaces();
+        candidates.forEach(p => {
+          const meta = getCategoryMeta(p.category);
+          const mapLink = getMapLink(p.country, p.country === 'KR' ? p.name : (p.googleMapsName || p.name));
+          const isWarn = hasWarningKeyword(p.notes);
+
+          const icon = L.divIcon({
+            className: 'custom-cand-marker',
+            html: `<div class="cand-dot" style="background-color:${meta.color}"></div>`,
+            iconSize: [13, 13],
+            iconAnchor: [6.5, 6.5],
+            popupAnchor: [0, -8]
+          });
+
+          const popupHtml = `
+            <div>
+              <div class="flex items-center gap-1.5 mb-1">
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold text-white" style="background-color:${meta.color}">${meta.label}</span>
+                ${p.subcategory ? `<span class="text-[11px] text-slate-500">${escapeHtml(p.subcategory)}</span>` : ''}
+              </div>
+              <div class="text-sm font-bold text-slate-900">${escapeHtml(p.name)}</div>
+              ${p.region ? `<div class="text-[11px] text-slate-500 mt-0.5">📍 ${escapeHtml(p.region)}</div>` : ''}
+              ${p.hours ? `<div class="text-[11px] text-slate-600 mt-1">🕒 ${escapeHtml(p.hours)}</div>` : ''}
+              ${p.phone ? `<div class="text-[11px] text-slate-600 mt-0.5">📞 ${escapeHtml(p.phone)}</div>` : ''}
+              ${p.notes ? (isWarn
+                ? `<div class="mt-1.5 px-2 py-1 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-semibold">⚠ ${escapeHtml(p.notes)}</div>`
+                : `<div class="mt-1 text-[11px] text-slate-600">💡 ${escapeHtml(p.notes)}</div>`) : ''}
+              <div class="mt-2.5 flex justify-end">
+                <a href="${mapLink.url}" target="_blank" rel="noopener noreferrer"
+                   class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold ${mapLink.btnClass}">
+                  ${mapLink.label} ↗
+                </a>
+              </div>
+            </div>`;
+
+          L.marker([p.lat, p.lng], { icon })
+            .bindPopup(popupHtml)
+            .addTo(candidateLayerGroup);
+        });
+      }
+
+      // =========================================================================
+      // 9. BIDIRECTIONAL MAP <-> TIMELINE SYNC
+      // =========================================================================
+      function focusItemOnMap(id) {
+        state.selectedItemId = id;
+        const marker = markerById.get(id);
+        if (marker) {
+          const latlng = marker.getLatLng();
+          map.flyTo(latlng, 13, { duration: 0.6 });
+          setTimeout(() => marker.openPopup(), 350);
+        }
+        highlightTimelineCard(id, false);
+      }
+
+      function selectCardFromMap(id) {
+        state.selectedItemId = id;
+        highlightTimelineCard(id, true);
+      }
+
+      function highlightTimelineCard(id, shouldScroll) {
+        document.querySelectorAll('.timeline-card').forEach(el => {
+          el.classList.remove('card-highlighted', 'border-blue-600', 'bg-blue-50/40');
+        });
+        const card = document.getElementById(`card-${id}`);
+        if (card) {
+          card.classList.add('card-highlighted');
+          if (shouldScroll) {
+            card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        }
+      }
+
+      function renderAll(shouldFitBounds = false) {
+        renderDayTabs();
+        renderGroupChips();
+        renderCandidateToggle();
+        const filtered = getFilteredItinerary();
+        renderTimeline(filtered);
+        renderMap(filtered, shouldFitBounds);
+      }
+
+      // =========================================================================
+      // 10. LIVE GOOGLE SHEETS CSV FETCH (WITH OFFLINE FALLBACK)
+      // =========================================================================
+      function setStatusBadge(isLive) {
+        state.isLive = isLive;
+        const badge = document.getElementById('status-badge');
+        if (isLive) {
+          badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+          badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>실시간 연동';
+        } else {
+          badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200';
+          badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>오프라인 백업';
+        }
+      }
+
+      async function fetchLiveSheetData(isManualRefresh = false) {
+        const refreshIcon = document.getElementById('refresh-icon');
+        if (isManualRefresh) {
+          refreshIcon.classList.add('animate-spin');
+        }
+
+        const cacheBuster = isManualRefresh ? `&_t=${Date.now()}` : '';
+        const itineraryUrl = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(ITINERARY_TAB)}${cacheBuster}`;
+        const placesUrl = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(PLACES_TAB)}${cacheBuster}`;
+
+        try {
+          const [itRes, plRes] = await Promise.all([
+            fetch(itineraryUrl, { cache: 'no-store' }),
+            fetch(placesUrl, { cache: 'no-store' })
+          ]);
+
+          if (!itRes.ok || !plRes.ok) {
+            throw new Error('Google Sheets 응답 오류');
+          }
+
+          const [itText, plText] = await Promise.all([itRes.text(), plRes.text()]);
+          const parsedPlaces = normalizePlaces(csvToObjects(plText));
+          const placeMap = buildPlaceMap(parsedPlaces);
+          const parsedItinerary = normalizeItinerary(csvToObjects(itText), placeMap);
+
+          if (parsedItinerary.length > 0) {
+            state.places = parsedPlaces;
+            state.placeMap = placeMap;
+            state.itinerary = parsedItinerary;
+            setStatusBadge(true);
+            renderAll(isManualRefresh);
+            if (isManualRefresh) {
+              showToast('구글 시트 최신 일정을 불러왔습니다.');
+            }
+          } else {
+            throw new Error('파싱된 일정 데이터가 없습니다.');
+          }
+        } catch (err) {
+          console.warn('Live Sheet fetch failed, keeping fallback:', err);
+          if (isManualRefresh) {
+            showToast('실시간 연동 실패 — 오프라인 백업 데이터를 유지합니다.');
+          }
+        } finally {
+          if (isManualRefresh) {
+            refreshIcon.classList.remove('animate-spin');
+          }
+        }
+      }
+
+      // =========================================================================
+      // 11. UI EVENT LISTENERS
+      // =========================================================================
+      // Group filter chips
+      document.querySelectorAll('.group-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedGroup = btn.dataset.group;
+          state.selectedItemId = null;
+          renderAll(true);
+        });
       });
 
-      // 상태 팝오버 외부 클릭 시 닫기
-      document.addEventListener('click', (e) => {
-        const popover = document.getElementById('status-popover');
-        const btn = document.getElementById('status-pill-btn');
-        if (popover && !popover.classList.contains('hidden') && !popover.contains(e.target) && !btn.contains(e.target)) {
-          popover.classList.add('hidden');
-        }
+      // Candidate pins toggle
+      document.getElementById('btn-candidates').addEventListener('click', () => {
+        state.showCandidates = !state.showCandidates;
+        renderCandidateToggle();
+        renderCandidateMarkers();
       });
 
+      // Tile layer switcher
+      document.querySelectorAll('.tile-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const nextLayer = btn.dataset.layer;
+          if (nextLayer === state.activeTileLayer) return;
+
+          map.removeLayer(TILE_LAYERS[state.activeTileLayer]);
+          TILE_LAYERS[nextLayer].addTo(map);
+          state.activeTileLayer = nextLayer;
+
+          document.querySelectorAll('.tile-btn').forEach(b => {
+            if (b.dataset.layer === nextLayer) {
+              b.className = 'tile-btn px-2.5 py-1 rounded-lg transition-colors bg-slate-900 text-white';
+            } else {
+              b.className = 'tile-btn px-2.5 py-1 rounded-lg transition-colors text-slate-600 hover:bg-slate-100';
+            }
+          });
+        });
+      });
+
+      // Quick Zoom buttons
+      document.getElementById('zoom-fit-all').addEventListener('click', () => {
+        const mappable = getFilteredItinerary().filter(i => !i.isRest);
+        if (mappable.length > 0) {
+          const bounds = L.latLngBounds(mappable.map(i => [i.lat, i.lng]));
+          map.fitBounds(bounds, { padding: [36, 36], maxZoom: 14 });
+        }
+      });
+      document.getElementById('zoom-jeju').addEventListener('click', () => {
+        map.flyTo([33.38, 126.52], 10, { duration: 0.6 });
+      });
+      document.getElementById('zoom-fukuoka').addEventListener('click', () => {
+        map.flyTo([33.59, 130.42], 13, { duration: 0.6 });
+      });
+
+      // Collapsible Group Swimlane
+      const swimlanePanel = document.getElementById('swimlane-panel');
+      const swimlaneChevron = document.getElementById('swimlane-chevron');
+      document.getElementById('btn-swimlane-toggle').addEventListener('click', () => {
+        const isHidden = swimlanePanel.classList.toggle('hidden');
+        swimlaneChevron.style.transform = isHidden ? 'rotate(0deg)' : 'rotate(180deg)';
+        setTimeout(() => map.invalidateSize(), 220);
+      });
+
+      // Mobile Map Resize Toggle
+      const mapSection = document.getElementById('map-section');
+      const btnMapResize = document.getElementById('btn-map-resize');
+      btnMapResize.addEventListener('click', () => {
+        state.mapExpanded = !state.mapExpanded;
+        if (state.mapExpanded) {
+          mapSection.classList.remove('map-mobile-normal');
+          mapSection.classList.add('map-mobile-expanded');
+          btnMapResize.textContent = '지도 작게';
+        } else {
+          mapSection.classList.remove('map-mobile-expanded');
+          mapSection.classList.add('map-mobile-normal');
+          btnMapResize.textContent = '지도 크게';
+        }
+        setTimeout(() => map.invalidateSize(), 230);
+      });
+
+      // Manual Refresh button
+      document.getElementById('btn-refresh').addEventListener('click', () => {
+        fetchLiveSheetData(true);
+      });
+
+      // Handle window resize for Leaflet
       window.addEventListener('resize', () => {
-        if (map) map.invalidateSize();
+        map.invalidateSize();
       });
-    });
+
+      // =========================================================================
+      // 12. BOOTSTRAP: INSTANT OFFLINE RENDER + ASYNC LIVE SYNC
+      // =========================================================================
+      function init() {
+        // 1. Instant render from embedded fallback snapshot
+        state.places = normalizePlaces(FALLBACK_PLACES_RAW);
+        state.placeMap = buildPlaceMap(state.places);
+        state.itinerary = normalizeItinerary(FALLBACK_ITINERARY_RAW, state.placeMap);
+        setStatusBadge(false);
+        renderAll(true);
+
+        // 2. Fetch live Google Sheet CSV in background
+        fetchLiveSheetData(false);
+      }
+
+      window.addEventListener('DOMContentLoaded', init);
+    })();
   </script>
 </body>
 </html>

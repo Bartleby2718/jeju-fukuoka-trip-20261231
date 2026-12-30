@@ -747,20 +747,73 @@
         }
       }
 
-      function getMapLink(country, query) {
+      const UA = navigator.userAgent || '';
+      const IS_ANDROID = /Android/i.test(UA);
+      const IS_IOS = /iPhone|iPad|iPod/i.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+      function getNaverMapHref(query) {
         const q = encodeURIComponent(query || '');
-        if (country === 'KR') {
-          return {
-            url: `https://map.naver.com/p/search/${q}`,
-            label: '네이버 지도',
-            btnClass: 'bg-[#03C75A] hover:bg-[#02b351] text-white'
-          };
+        const appName = encodeURIComponent(window.location.hostname || 'jeju-fukuoka-trip');
+        const mobileWeb = `https://m.map.naver.com/search2/search.naver?query=${q}`;
+        if (IS_ANDROID) {
+          return `intent://search?query=${q}&appname=${appName}#Intent;scheme=nmap;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.nhn.android.nmap;S.browser_fallback_url=${encodeURIComponent(mobileWeb)};end`;
         }
-        return {
-          url: `https://www.google.com/maps/search/?api=1&query=${q}`,
-          label: '구글 지도',
-          btnClass: 'bg-blue-600 hover:bg-blue-700 text-white'
-        };
+        if (IS_IOS) {
+          return `nmap://search?query=${q}&appname=${appName}`;
+        }
+        return `https://map.naver.com/p/search/${q}`;
+      }
+
+      function getGoogleMapsHref(query) {
+        // Official Google Maps Universal Link (iOS) & App Link (Android) with automatic web fallback
+        const q = encodeURIComponent(query || '');
+        return `https://www.google.com/maps/search/?api=1&query=${q}`;
+      }
+
+      window.__openNaverDeepLink = function (encodedQuery, event) {
+        if (event) event.stopPropagation();
+        if (!IS_IOS) return true; // Android intent:// and Desktop https:// work via native href
+        if (event) event.preventDefault();
+        const appName = encodeURIComponent(window.location.hostname || 'jeju-fukuoka-trip');
+        const appUrl = `nmap://search?query=${encodedQuery}&appname=${appName}`;
+        const fallbackUrl = `https://m.map.naver.com/search2/search.naver?query=${encodedQuery}`;
+        const start = Date.now();
+        window.location.href = appUrl;
+        setTimeout(() => {
+          if (!document.hidden && Date.now() - start < 2000) {
+            window.location.href = fallbackUrl;
+          }
+        }, 1200);
+        return false;
+      };
+
+      function renderMapButtonsHtml(country, naverQuery, googleQuery) {
+        const gQuery = googleQuery || naverQuery || '';
+        const gHref = getGoogleMapsHref(gQuery);
+        const targetAttr = (IS_ANDROID || IS_IOS) ? '' : 'target="_blank" rel="noopener noreferrer"';
+        const googleBtn = `
+          <a href="${gHref}" ${targetAttr}
+             onclick="event.stopPropagation()"
+             class="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold transition-colors bg-blue-600 hover:bg-blue-700 text-white">
+            <span>구글 지도</span>
+            <span>↗</span>
+          </a>`;
+
+        if (country === 'KR') {
+          const nQuery = naverQuery || gQuery;
+          const nHref = getNaverMapHref(nQuery);
+          const nEncoded = encodeURIComponent(nQuery).replace(/'/g, '%27');
+          const naverTarget = (IS_ANDROID || IS_IOS) ? '' : 'target="_blank" rel="noopener noreferrer"';
+          const naverBtn = `
+            <a href="${nHref}" ${naverTarget}
+               onclick="return window.__openNaverDeepLink('${nEncoded}', event)"
+               class="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold transition-colors bg-[#03C75A] hover:bg-[#02b351] text-white">
+              <span>네이버 지도</span>
+              <span>↗</span>
+            </a>`;
+          return `<div class="shrink-0 flex items-center gap-1.5">${naverBtn}${googleBtn}</div>`;
+        }
+        return googleBtn;
       }
 
       function hasWarningKeyword(notes) {
@@ -987,7 +1040,12 @@
 
           stopNumber += 1;
           const pinColor = getGroupColor(item.groups);
-          const mapLink = getMapLink(item.country, item.map_query);
+          const matchedPlace = item.place_name ? state.placeMap.get(item.place_name.trim().toLowerCase()) : null;
+          const mapButtonsHtml = renderMapButtonsHtml(
+            item.country,
+            item.map_query || item.place_name,
+            (matchedPlace && matchedPlace.googleMapsName) || item.map_query || item.place_name
+          );
           const isFlight = item.transport === 'flight';
           const isSelected = state.selectedItemId === item.id;
 
@@ -1041,15 +1099,10 @@
                       ${item.phone ? `<div>📞 <a href="tel:${escapeHtml(item.phone)}" onclick="event.stopPropagation()" class="hover:underline text-slate-600">${escapeHtml(item.phone)}</a></div>` : ''}
                     </div>` : ''}
 
-                  <!-- External Map Deep Link -->
-                  <div class="mt-2.5 flex items-center justify-between gap-2">
+                  <!-- External Map Deep Links -->
+                  <div class="mt-2.5 flex items-center justify-between gap-2 flex-wrap">
                     <span class="text-[11px] text-slate-400 truncate">${escapeHtml(item.place_name)}</span>
-                    <a href="${mapLink.url}" target="_blank" rel="noopener noreferrer"
-                       onclick="event.stopPropagation()"
-                       class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${mapLink.btnClass}">
-                      <span>${mapLink.label}</span>
-                      <span>↗</span>
-                    </a>
+                    ${mapButtonsHtml}
                   </div>
                 </div>
               </div>
@@ -1107,7 +1160,12 @@
             popupAnchor: [0, -14]
           });
 
-          const mapLink = getMapLink(item.country, item.map_query);
+          const matchedPlace = item.place_name ? state.placeMap.get(item.place_name.trim().toLowerCase()) : null;
+          const mapButtonsHtml = renderMapButtonsHtml(
+            item.country,
+            item.map_query || item.place_name,
+            (matchedPlace && matchedPlace.googleMapsName) || item.map_query || item.place_name
+          );
           const popupHtml = `
             <div>
               <div class="flex items-center gap-1.5 mb-1">
@@ -1117,10 +1175,7 @@
               ${item.memo ? `<div class="text-xs text-slate-600 mt-1">${escapeHtml(item.memo)}</div>` : ''}
               ${item.hours ? `<div class="text-[11px] text-slate-500 mt-1">🕒 ${escapeHtml(item.hours)}</div>` : ''}
               <div class="mt-2.5 flex justify-end">
-                <a href="${mapLink.url}" target="_blank" rel="noopener noreferrer"
-                   class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold ${mapLink.btnClass}">
-                  ${mapLink.label} ↗
-                </a>
+                ${mapButtonsHtml}
               </div>
             </div>`;
 
@@ -1170,7 +1225,7 @@
         const candidates = getCandidatePlaces();
         candidates.forEach(p => {
           const meta = getCategoryMeta(p.category);
-          const mapLink = getMapLink(p.country, p.country === 'KR' ? p.name : (p.googleMapsName || p.name));
+          const mapButtonsHtml = renderMapButtonsHtml(p.country, p.name, p.googleMapsName || p.name);
           const isWarn = hasWarningKeyword(p.notes);
 
           const icon = L.divIcon({
@@ -1195,10 +1250,7 @@
                 ? `<div class="mt-1.5 px-2 py-1 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-semibold">⚠ ${escapeHtml(p.notes)}</div>`
                 : `<div class="mt-1 text-[11px] text-slate-600">💡 ${escapeHtml(p.notes)}</div>`) : ''}
               <div class="mt-2.5 flex justify-end">
-                <a href="${mapLink.url}" target="_blank" rel="noopener noreferrer"
-                   class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold ${mapLink.btnClass}">
-                  ${mapLink.label} ↗
-                </a>
+                ${mapButtonsHtml}
               </div>
             </div>`;
 

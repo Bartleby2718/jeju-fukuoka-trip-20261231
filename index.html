@@ -336,7 +336,7 @@
         <span class="text-[11px]">카드를 누르면 지도로 이동합니다</span>
       </div>
 
-      <div id="timeline-list" class="space-y-3 pb-10">
+      <div id="timeline-list" class="pb-10">
         <!-- Timeline cards rendered here -->
       </div>
     </section>
@@ -419,7 +419,8 @@
         ['1100고지 휴게소', '1100 Altitude Rest Area', 'Activity & Sightseeing', '휴게소,설경', 'Jungmun / Seogwipo', '서귀포시 1100로 1555', '', '', '겨울 설경 감상', 33.3575, 126.4628, 'KR'],
         ['안덕·중문 카페 (미정)', '안덕 중문 카페', 'Cafe & Bakery', '카페', 'Daejeong / Andeok', '서귀포시 안덕면~중문 일대', '', '', '당일 인근 후보 카페 중 선택', 33.2530, 126.3800, 'KR'],
         ['그랜드 하얏트 후쿠오카', 'Grand Hyatt Fukuoka', 'Lodging', '호텔', 'Fukuoka', '1-2-82 Sumiyoshi, Hakata Ward, Fukuoka', '체크인 15:00 / 체크아웃 12:00', '+81 92-282-1234', '첫째·둘째 2박 숙소 (1/3~1/5) · 숙박세 현장 결제', 33.5898, 130.4113, 'JP'],
-        ['후쿠오카 시내 일정 (미정)', 'Fukuoka Tenjin Hakata', 'Activity & Sightseeing', '관광', 'Fukuoka', 'Hakata / Tenjin, Fukuoka', '', '', '텐진·하카타·다이묘 쇼핑 및 맛집', 33.5902, 130.4017, 'JP']
+        ['후쿠오카 시내 일정 (미정)', 'Fukuoka Tenjin Hakata', 'Activity & Sightseeing', '관광', 'Fukuoka', 'Hakata / Tenjin, Fukuoka', '', '', '텐진·하카타·다이묘 쇼핑 및 맛집', 33.5902, 130.4017, 'JP'],
+        ['아쿠아플라넷 제주', 'Aqua Planet Jeju', 'Activity & Sightseeing', '아쿠아리움,일출', 'Seongsan', '제주특별자치도 서귀포시 성산읍 섭지코지로 95', '매일 09:30 - 18:00 (1/1 새해 일출 예약)', '1833-7001', '새해 일출 관람 예약 · 성산일출봉 조망', 33.4328, 126.9278, 'KR']
       ];
 
       const FALLBACK_ITINERARY_RAW = [
@@ -436,7 +437,7 @@
         ['d1-11', 1, '12/31 (목)', '21:20 ~', '야식: 지픈오뎅바', '지픈오뎅바', '본진,첫째', 'ground', '숙소 인근', '한림 숙소 근처 야식 · 네이버 예약 가능'],
         ['d1-12', 1, '12/31 (목)', '밤', '청주공항 출발 (CJJ → CJU)', '청주국제공항 (CJJ)', '둘째', 'flight', '비행 약 1시간 10분', '둘째 단독 야간 출발'],
         ['d1-13', 1, '12/31 (목)', '늦은 밤', '제주공항 도착 후 한림리조트 합류', '제주국제공항 (CJU)', '둘째', 'ground', '차량 약 45분', '전원 한림리조트 합류 완료'],
-        ['d2-1', 2, '1/1 (금)', '07:37 전후', '새해 해돋이: 형제해안로', '형제해안로', '본진,첫째,둘째', 'ground', '숙소 출발 약 30분', '동남쪽 바다 일출 · 만차 시 송악산 공영주차장'],
+        ['d2-1', 2, '1/1 (금)', '07:36 전후', '새해 해돋이: 아쿠아플라넷 제주', '아쿠아플라넷 제주', '본진,첫째,둘째', 'ground', '숙소 출발 약 1시간 25분', '새해 일출 예약 · 섭지코지(성산) · 한림→성산 동쪽 횡단 (05:50 전후 출발 권장)'],
         ['d2-2', 2, '1/1 (금)', '10:00 ~ 10:40', '1100고지 휴게소 (설경 감상)', '1100고지 휴게소', '본진,첫째,둘째', 'ground', '차량 약 35분', '한라산 겨울 설경 감상'],
         ['d2-3', 2, '1/1 (금)', '11:10 ~ 12:30', '제주 파더스가든', '파더스가든', '본진,첫째,둘째', 'ground', '차량 약 25분', '귤따기 · 동물 먹이주기 (09:00~18:00)'],
         ['d2-4', 2, '1/1 (금)', '12:30 ~ 14:20', '이동 및 여유 시간 (아기 낮잠 타임)', '', '본진,첫째,둘째', 'rest', '차량 이동 / 휴식', '아기 낮잠 및 컨디션 조절'],
@@ -876,6 +877,33 @@
         }
       }
 
+      function getTransitIcon(note, isFlight) {
+        if (isFlight) return '✈';
+        if (/지하철|전철|열차/.test(note)) return '🚇';
+        if (/셔틀|버스/.test(note)) return '🚌';
+        if (/도보|산책/.test(note)) return '🚶';
+        return '🚗';
+      }
+
+      function renderTransitConnector(note, isFlight) {
+        const icon = getTransitIcon(note, isFlight);
+        const lineClass = isFlight
+          ? 'border-l-2 border-dashed border-sky-300'
+          : 'w-0.5 bg-slate-200';
+        const pillClass = isFlight
+          ? 'bg-sky-50 text-sky-700 border-sky-200'
+          : 'bg-white text-slate-600 border-slate-200';
+        return `
+          <div class="relative flex items-center pl-6 py-2">
+            <div class="absolute left-[27px] top-0 bottom-0 ${lineClass}"></div>
+            <div class="relative z-10 ml-4 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border shadow-sm ${pillClass}">
+              <span>${icon}</span>
+              <span>${escapeHtml(note)}</span>
+              <span class="text-[10px] opacity-60">↓</span>
+            </div>
+          </div>`;
+      }
+
       function renderTimeline(filtered) {
         const listEl = document.getElementById('timeline-list');
         const summaryEl = document.getElementById('summary-count');
@@ -891,20 +919,53 @@
           return;
         }
 
+        const NON_TRANSIT_RE = /일정 종료|체크아웃|직결/;
+        const LEADING_TRANSIT_RE = /출발|차량|이동|지하철|택시|셔틀|분|시간/;
+
         let html = '';
         let currentDayHeader = null;
         let stopNumber = 0;
 
-        filtered.forEach(item => {
+        filtered.forEach((item, idx) => {
+          const prev = idx > 0 ? filtered[idx - 1] : null;
+          const isNewDayHeader = state.selectedDay === 'ALL' && currentDayHeader !== item.day;
+
           // Day Divider when viewing ALL days
-          if (state.selectedDay === 'ALL' && currentDayHeader !== item.day) {
+          if (isNewDayHeader) {
             currentDayHeader = item.day;
             html += `
-              <div class="pt-2 pb-1 flex items-center gap-2">
+              <div class="${idx > 0 ? 'mt-4' : ''} pt-1 pb-2 flex items-center gap-2">
                 <span class="px-2.5 py-0.5 rounded-md bg-slate-800 text-white text-xs font-bold">Day ${item.day}</span>
                 <span class="text-xs font-bold text-slate-600">${escapeHtml(item.date_label)}</span>
                 <div class="flex-1 h-px bg-slate-200"></div>
               </div>`;
+          }
+
+          // Determine inter-card transit connector between prev and item
+          const sameDayAndGroup = Boolean(
+            prev &&
+            prev.day === item.day &&
+            prev.groups.some(g => item.groups.includes(g))
+          );
+
+          let currTransitShownInConnector = false;
+          if (sameDayAndGroup) {
+            if (prev.transport === 'flight' && prev.transit_note) {
+              html += renderTransitConnector(prev.transit_note, true);
+            } else if (item.transit_note && !NON_TRANSIT_RE.test(item.transit_note)) {
+              html += renderTransitConnector(item.transit_note, false);
+              currTransitShownInConnector = true;
+            } else {
+              html += '<div class="h-3"></div>';
+            }
+          } else {
+            if (idx > 0 && !isNewDayHeader) {
+              html += '<div class="h-3.5"></div>';
+            }
+            if (item.transport !== 'flight' && item.transit_note && LEADING_TRANSIT_RE.test(item.transit_note)) {
+              html += renderTransitConnector(item.transit_note, false);
+              currTransitShownInConnector = true;
+            }
           }
 
           if (item.isRest) {
@@ -930,6 +991,16 @@
           const isFlight = item.transport === 'flight';
           const isSelected = state.selectedItemId === item.id;
 
+          // Only keep transit_note inside card if not already displayed in a connector
+          // (flight departures render their transit_note in the outgoing connector to the next card)
+          const next = idx < filtered.length - 1 ? filtered[idx + 1] : null;
+          const flightShownAsOutgoing = isFlight && Boolean(
+            next &&
+            next.day === item.day &&
+            item.groups.some(g => next.groups.includes(g))
+          );
+          const showInlineNote = Boolean(item.transit_note) && !currTransitShownInConnector && !flightShownAsOutgoing;
+
           html += `
             <article id="card-${escapeHtml(item.id)}" data-id="${escapeHtml(item.id)}"
               class="timeline-card cursor-pointer bg-white rounded-2xl border ${isSelected ? 'border-blue-600 bg-blue-50/40' : 'border-slate-200/90 hover:border-slate-300'} p-3.5 shadow-sm transition-all">
@@ -954,9 +1025,9 @@
                     ${escapeHtml(item.title)}
                   </h3>
 
-                  ${item.transit_note ? `
+                  ${showInlineNote ? `
                     <div class="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
-                      <span>${isFlight ? '✈' : '🚗'}</span>
+                      <span>${getTransitIcon(item.transit_note, isFlight)}</span>
                       <span>${escapeHtml(item.transit_note)}</span>
                     </div>` : ''}
 

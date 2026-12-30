@@ -126,18 +126,26 @@
 
     /* Map container responsive height transitions */
     .map-mobile-normal {
-      height: 38vh;
-      min-height: 240px;
+      height: 34vh;
+      min-height: 220px;
     }
     .map-mobile-expanded {
-      height: 62vh;
-      min-height: 360px;
+      height: 58vh;
+      min-height: 340px;
+    }
+    .map-mobile-collapsed {
+      height: 0 !important;
+      min-height: 0 !important;
+      overflow: hidden;
+      border-bottom-width: 0 !important;
     }
     @media (min-width: 960px) {
       .map-mobile-normal,
-      .map-mobile-expanded {
+      .map-mobile-expanded,
+      .map-mobile-collapsed {
         height: 100% !important;
         min-height: 0;
+        overflow: visible;
       }
     }
   </style>
@@ -258,15 +266,10 @@
       </div>
     </div>
 
-    <!-- ==================== FILTER BAR ==================== -->
+    <!-- ==================== GROUP & CANDIDATE FILTER BAR ==================== -->
     <div class="border-t border-slate-100 bg-slate-50/80">
       <div class="max-w-[1600px] mx-auto px-3.5 py-2 desk:px-5 flex flex-col gap-2">
-        <!-- Row 1: Dynamic Day Tabs -->
-        <div id="day-tabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-          <!-- Populated dynamically -->
-        </div>
-
-        <!-- Row 2: Group Filter Chips + Candidate Toggle -->
+        <!-- Group Filter Chips + Candidate Toggle -->
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <div id="group-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
             <button data-group="ALL" class="group-chip px-2.5 py-1 rounded-full text-xs font-semibold transition-all border">전체 인원</button>
@@ -295,11 +298,24 @@
     </div>
   </header>
 
+  <!-- ==================== STICKY DAY TABS BAR (ALWAYS ACCESSIBLE ON MOBILE) ==================== -->
+  <nav id="day-tabs-bar" class="sticky top-0 z-30 desk:static shrink-0 bg-white/95 backdrop-blur-sm border-b border-slate-200">
+    <div class="max-w-[1600px] mx-auto px-3.5 py-1.5 desk:px-5 flex items-center gap-2">
+      <div id="day-tabs" class="flex-1 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <!-- Populated dynamically -->
+      </div>
+      <button id="btn-map-collapse" type="button"
+        class="desk:hidden shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition-colors">
+        지도 접기
+      </button>
+    </div>
+  </nav>
+
   <!-- ==================== MAIN SPLIT CONTENT ==================== -->
   <main class="flex-1 flex flex-col desk:flex-row desk:overflow-hidden max-w-[1600px] w-full mx-auto">
 
-    <!-- LEFT / TOP: MAP PANE (55% on desktop, sticky top on mobile) -->
-    <section id="map-section" class="sticky top-0 z-20 w-full desk:w-[55%] desk:h-full desk:static shrink-0 bg-slate-200 border-b desk:border-b-0 desk:border-r border-slate-200 transition-all duration-200 map-mobile-normal relative">
+    <!-- LEFT / TOP: MAP PANE (55% on desktop, sticky below day-tabs on mobile) -->
+    <section id="map-section" class="sticky top-[44px] z-20 w-full desk:w-[55%] desk:h-full desk:static shrink-0 bg-slate-200 border-b desk:border-b-0 desk:border-r border-slate-200 transition-all duration-200 map-mobile-normal relative">
       <div id="map" class="w-full h-full z-10"></div>
 
       <!-- Top-Right: 3-Layer Segmented Tile Switcher -->
@@ -554,7 +570,7 @@
             region: r['region'] || '',
             address: r['address'] || '',
             hours: r['hours'] || '',
-            phone: r['phone'] || '',
+            phone: (r['phone'] && !String(r['phone']).startsWith('#')) ? r['phone'] : '',
             notes: r['notes'] || '',
             naverMap: r['naver map'] || '',
             googleMaps: r['google maps'] || '',
@@ -563,6 +579,11 @@
             country: (r['country'] || 'KR').toUpperCase()
           };
         }).filter(p => p.name);
+      }
+
+      function formatTimeHHmm(str) {
+        if (!str) return '';
+        return String(str).replace(/\b(\d{1,2}):(\d{2})\b/g, (_, h, m) => `${h.padStart(2, '0')}:${m}`);
       }
 
       function buildPlaceMap(places) {
@@ -581,7 +602,7 @@
               id: r[0],
               day: parseInt(r[1], 10),
               date_label: r[2],
-              time: r[3],
+              time: formatTimeHHmm(r[3]),
               title: r[4],
               place_name: r[5],
               groupsRaw: r[6],
@@ -598,7 +619,7 @@
               id: r['id'] || `row-${idx + 1}`,
               day: parseInt(r['day'], 10) || 1,
               date_label: r['date_label'] || '',
-              time: r['time'] || '',
+              time: formatTimeHHmm(r['time'] || ''),
               title: r['title'] || '',
               place_name: r['place_name'] || '',
               groupsRaw: r['groups'] || '',
@@ -662,8 +683,10 @@
         showCandidates: false,
         activeTileLayer: 'esri_street',
         selectedItemId: null,
+        highlightedDay: null,
         isLive: false,
-        mapExpanded: false
+        mapExpanded: false,
+        mapCollapsed: false
       };
 
       // =========================================================================
@@ -894,7 +917,11 @@
           btn.addEventListener('click', () => {
             state.selectedDay = btn.dataset.day;
             state.selectedItemId = null;
+            state.highlightedDay = null;
             renderAll(true);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            const ts = document.getElementById('timeline-section');
+            if (ts) ts.scrollTo({ top: 0, behavior: 'smooth' });
           });
         });
       }
@@ -1121,30 +1148,65 @@
         });
       }
 
+      let routePolylines = [];
+      let markerEntries = [];
+
+      function applyDayHighlightOnMap(day) {
+        const shouldDimOthers = state.selectedDay === 'ALL' && day !== null && day !== undefined;
+        markerEntries.forEach(entry => {
+          const isMatch = !shouldDimOthers || entry.day === day;
+          const isSelected = state.selectedItemId === entry.id;
+          entry.marker.setOpacity(isMatch ? 1 : 0.16);
+          entry.marker.setZIndexOffset(isSelected ? 1000 : (isMatch ? 400 : 0));
+          const el = entry.marker.getElement();
+          if (el) {
+            const pin = el.querySelector('.marker-pin');
+            if (pin) pin.classList.toggle('active-pin', isSelected);
+          }
+        });
+        routePolylines.forEach(edge => {
+          const isMatch = !shouldDimOthers || edge.day === day;
+          edge.line.setStyle({
+            opacity: isMatch ? (shouldDimOthers ? 0.92 : edge.baseOpacity) : 0.08,
+            weight: isMatch ? (shouldDimOthers ? edge.baseWeight + 1 : edge.baseWeight) : 2
+          });
+          if (isMatch && shouldDimOthers && edge.line.bringToFront) {
+            edge.line.bringToFront();
+          }
+        });
+      }
+
       function renderMap(filtered, shouldFitBounds) {
         routeLayerGroup.clearLayers();
         markerLayerGroup.clearLayers();
         markerById.clear();
+        routePolylines = [];
+        markerEntries = [];
 
         const mappable = filtered.filter(i => !i.isRest);
         const boundsLatLngs = [];
 
-        // Draw polylines between consecutive mappable stops (skipping rest cards seamlessly)
+        // Draw polylines between consecutive mappable stops on the same day & overlapping group
         for (let i = 0; i < mappable.length - 1; i++) {
           const curr = mappable[i];
           const next = mappable[i + 1];
-          // Only connect if same day or viewing single day, and avoid weird cross-group jumps if viewing ALL groups
+          if (curr.day !== next.day) continue;
+          if (!curr.groups.some(g => next.groups.includes(g))) continue;
+
           const isFlight = curr.transport === 'flight';
           const color = isFlight ? '#0284c7' : getGroupColor(curr.groups);
-          L.polyline(
+          const baseWeight = isFlight ? 2.5 : 3.5;
+          const baseOpacity = isFlight ? 0.75 : 0.7;
+          const line = L.polyline(
             [[curr.lat, curr.lng], [next.lat, next.lng]],
             {
               color: color,
-              weight: isFlight ? 2.5 : 3.5,
-              opacity: isFlight ? 0.75 : 0.7,
+              weight: baseWeight,
+              opacity: baseOpacity,
               dashArray: isFlight ? '7, 7' : null
             }
           ).addTo(routeLayerGroup);
+          routePolylines.push({ day: curr.day, line, baseWeight, baseOpacity });
         }
 
         // Draw numbered markers
@@ -1189,8 +1251,11 @@
           });
 
           markerById.set(item.id, marker);
+          markerEntries.push({ id: item.id, day: item.day, marker });
           boundsLatLngs.push([item.lat, item.lng]);
         });
+
+        applyDayHighlightOnMap(state.highlightedDay);
 
         // Candidate Pins Layer
         renderCandidateMarkers();
@@ -1266,6 +1331,17 @@
       // =========================================================================
       function focusItemOnMap(id) {
         state.selectedItemId = id;
+        const item = state.itinerary.find(i => i.id === id);
+        if (item && state.selectedDay === 'ALL') {
+          state.highlightedDay = item.day;
+        }
+        applyDayHighlightOnMap(state.highlightedDay);
+
+        // If map is collapsed on mobile, expand it automatically when tapping a card
+        if (state.mapCollapsed) {
+          setMobileMapCollapsed(false);
+        }
+
         const marker = markerById.get(id);
         if (marker) {
           const latlng = marker.getLatLng();
@@ -1277,6 +1353,11 @@
 
       function selectCardFromMap(id) {
         state.selectedItemId = id;
+        const item = state.itinerary.find(i => i.id === id);
+        if (item && state.selectedDay === 'ALL') {
+          state.highlightedDay = item.day;
+          applyDayHighlightOnMap(state.highlightedDay);
+        }
         highlightTimelineCard(id, true);
       }
 
@@ -1429,11 +1510,36 @@
         setTimeout(() => map.invalidateSize(), 220);
       });
 
-      // Mobile Map Resize Toggle
+      // Mobile Map Resize & Collapse Toggles
       const mapSection = document.getElementById('map-section');
       const btnMapResize = document.getElementById('btn-map-resize');
+      const btnMapCollapse = document.getElementById('btn-map-collapse');
+
+      function setMobileMapCollapsed(collapsed) {
+        state.mapCollapsed = collapsed;
+        if (collapsed) {
+          mapSection.classList.remove('map-mobile-normal', 'map-mobile-expanded');
+          mapSection.classList.add('map-mobile-collapsed');
+          btnMapCollapse.textContent = '지도 보기';
+          btnMapCollapse.className = 'desk:hidden shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-blue-600 text-white border border-blue-600 transition-colors';
+        } else {
+          mapSection.classList.remove('map-mobile-collapsed');
+          mapSection.classList.add(state.mapExpanded ? 'map-mobile-expanded' : 'map-mobile-normal');
+          btnMapCollapse.textContent = '지도 접기';
+          btnMapCollapse.className = 'desk:hidden shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition-colors';
+          setTimeout(() => map.invalidateSize(), 230);
+        }
+      }
+
+      btnMapCollapse.addEventListener('click', () => {
+        setMobileMapCollapsed(!state.mapCollapsed);
+      });
+
       btnMapResize.addEventListener('click', () => {
         state.mapExpanded = !state.mapExpanded;
+        if (state.mapCollapsed) {
+          setMobileMapCollapsed(false);
+        }
         if (state.mapExpanded) {
           mapSection.classList.remove('map-mobile-normal');
           mapSection.classList.add('map-mobile-expanded');
@@ -1444,6 +1550,15 @@
           btnMapResize.textContent = '지도 크게';
         }
         setTimeout(() => map.invalidateSize(), 230);
+      });
+
+      // Clear Day N highlight when clicking empty map area
+      map.on('click', () => {
+        if (state.selectedDay === 'ALL' && state.highlightedDay !== null) {
+          state.highlightedDay = null;
+          state.selectedItemId = null;
+          applyDayHighlightOnMap(null);
+        }
       });
 
       // Manual Refresh button
@@ -1485,6 +1600,7 @@
         const nextDay = dayOrder[nextIdx];
         state.selectedDay = nextDay;
         state.selectedItemId = null;
+        state.highlightedDay = null;
         renderAll(true);
 
         // Scroll active day tab into view & reset scroll top

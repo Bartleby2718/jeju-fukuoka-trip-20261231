@@ -333,7 +333,8 @@
     <section id="timeline-section" class="flex-1 desk:w-[45%] desk:h-full desk:overflow-y-auto bg-slate-50 px-3.5 py-4 desk:px-5 desk:py-5">
       <div id="timeline-summary" class="flex items-center justify-between mb-3 text-xs text-slate-500">
         <span id="summary-count" class="font-semibold text-slate-700">일정 불러오는 중...</span>
-        <span class="text-[11px]">카드를 누르면 지도로 이동합니다</span>
+        <span class="text-[11px] hidden desk:inline">카드를 누르면 지도로 이동합니다</span>
+        <span class="text-[11px] desk:hidden">← 스와이프로 날짜 이동 →</span>
       </div>
 
       <div id="timeline-list" class="pb-10">
@@ -1449,6 +1450,52 @@
       document.getElementById('btn-refresh').addEventListener('click', () => {
         fetchLiveSheetData(true);
       });
+
+      // Mobile Horizontal Swipe on Timeline -> Previous / Next Day
+      const timelineSection = document.getElementById('timeline-section');
+      let touchStartX = 0;
+      let touchStartY = 0;
+      let touchStartTime = 0;
+
+      timelineSection.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+        touchStartTime = Date.now();
+      }, { passive: true });
+
+      timelineSection.addEventListener('touchend', (e) => {
+        if (e.changedTouches.length !== 1) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        const dt = Date.now() - touchStartTime;
+
+        // Require clear horizontal swipe (not vertical scroll)
+        if (dt > 650 || Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+
+        const daysSet = new Set(state.itinerary.map(i => String(i.day)));
+        const sortedDays = Array.from(daysSet).sort((a, b) => Number(a) - Number(b));
+        const dayOrder = ['ALL', ...sortedDays];
+        const currIdx = dayOrder.indexOf(String(state.selectedDay));
+        if (currIdx === -1) return;
+
+        const nextIdx = dx < 0 ? currIdx + 1 : currIdx - 1;
+        if (nextIdx < 0 || nextIdx >= dayOrder.length) return;
+
+        const nextDay = dayOrder[nextIdx];
+        state.selectedDay = nextDay;
+        state.selectedItemId = null;
+        renderAll(true);
+
+        // Scroll active day tab into view & reset scroll top
+        const activeTab = document.querySelector(`#day-tabs button[data-day="${nextDay}"]`);
+        if (activeTab) {
+          activeTab.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+          showToast(activeTab.textContent.trim());
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        timelineSection.scrollTo({ top: 0, behavior: 'smooth' });
+      }, { passive: true });
 
       // Handle window resize for Leaflet
       window.addEventListener('resize', () => {

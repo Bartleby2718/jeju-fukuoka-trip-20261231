@@ -91,6 +91,19 @@
       transform: scale(1.35);
       opacity: 1;
     }
+    .cand-dot.cand-dot-lg {
+      width: 17px;
+      height: 17px;
+      border-width: 2.5px;
+      opacity: 0.96;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.35);
+    }
+    .cand-dot.active-cand {
+      transform: scale(1.45);
+      opacity: 1;
+      box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.35), 0 3px 8px rgba(15, 23, 42, 0.45);
+      z-index: 999 !important;
+    }
 
     /* Leaflet Popup Styling */
     .leaflet-popup-content-wrapper {
@@ -293,6 +306,10 @@
           <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#9333ea]"></span>관광/체험</span>
           <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#64748b]"></span>숙소</span>
           <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#ec4899]"></span>쇼핑</span>
+          <button id="btn-candidates-only" type="button"
+            class="ml-auto inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 hover:bg-amber-200 text-amber-800 border border-amber-300 transition-colors">
+            후보만 보기 →
+          </button>
         </div>
       </div>
     </div>
@@ -681,6 +698,9 @@
         selectedDay: 'ALL',
         selectedGroup: 'ALL',
         showCandidates: false,
+        candidateCategory: 'ALL',
+        candidateCountry: 'ALL',
+        selectedCandidateKey: null,
         activeTileLayer: 'esri_street',
         selectedItemId: null,
         highlightedDay: null,
@@ -720,6 +740,7 @@
       const markerLayerGroup = L.layerGroup().addTo(map);
       const candidateLayerGroup = L.layerGroup().addTo(map);
       const markerById = new Map();
+      const candidateMarkerByKey = new Map();
 
       // =========================================================================
       // 6. HELPERS: COLORS, BADGES, DEEP LINKS, ESCAPING
@@ -869,6 +890,10 @@
         });
       }
 
+      function getCandidateKey(p) {
+        return `${(p.name || '').trim().toLowerCase()}|${p.lat}|${p.lng}`;
+      }
+
       function getCandidatePlaces() {
         const scheduledNames = new Set(
           state.itinerary
@@ -880,6 +905,14 @@
           if ((p.category || '').toLowerCase() === 'transport') return false;
           if (scheduledNames.has(p.name.trim().toLowerCase())) return false;
           return true;
+        });
+      }
+
+      function getFilteredCandidatePlaces() {
+        return getCandidatePlaces().filter(p => {
+          const catMatch = state.candidateCategory === 'ALL' || p.category === state.candidateCategory;
+          const countryMatch = state.candidateCountry === 'ALL' || (p.country || 'KR').toUpperCase() === state.candidateCountry;
+          return catMatch && countryMatch;
         });
       }
 
@@ -912,11 +945,20 @@
           }">Day ${day}${shortDate ? ` (${escapeHtml(shortDate)})` : ''}</button>`;
         });
 
+        const candCount = getCandidatePlaces().length;
+        const candActive = state.selectedDay === 'CANDIDATES';
+        html += `<button data-day="CANDIDATES" class="day-tab shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all border ${
+          candActive
+            ? 'bg-amber-500 text-white border-amber-600 shadow-sm'
+            : 'bg-amber-50/80 text-amber-800 border-amber-200 hover:bg-amber-100'
+        }"><span class="w-1.5 h-1.5 rounded-full ${candActive ? 'bg-white' : 'bg-amber-500'}"></span>후보 (${candCount})</button>`;
+
         container.innerHTML = html;
         container.querySelectorAll('.day-tab').forEach(btn => {
           btn.addEventListener('click', () => {
             state.selectedDay = btn.dataset.day;
             state.selectedItemId = null;
+            state.selectedCandidateKey = null;
             state.highlightedDay = null;
             renderAll(true);
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -947,15 +989,168 @@
         const btn = document.getElementById('btn-candidates');
         const label = document.getElementById('candidate-btn-label');
         const legend = document.getElementById('candidate-legend');
+        const onlyBtn = document.getElementById('btn-candidates-only');
+        const isCandidatesMode = state.selectedDay === 'CANDIDATES';
 
         label.textContent = `후보 장소 (${candidates.length})`;
-        if (state.showCandidates) {
+        if (state.showCandidates || isCandidatesMode) {
           btn.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border transition-all bg-amber-500 text-white border-amber-600 shadow-sm shrink-0';
           legend.classList.remove('hidden');
         } else {
           btn.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border transition-all bg-white text-slate-600 border-slate-300 hover:bg-slate-100 shrink-0';
           legend.classList.add('hidden');
         }
+        if (onlyBtn) {
+          onlyBtn.classList.toggle('hidden', isCandidatesMode);
+        }
+      }
+
+      function renderCandidatesList() {
+        const listEl = document.getElementById('timeline-list');
+        const summaryEl = document.getElementById('summary-count');
+        const allCandidates = getCandidatePlaces();
+        const filtered = getFilteredCandidatePlaces();
+
+        summaryEl.textContent = filtered.length === allCandidates.length
+          ? `후보 장소 총 ${allCandidates.length}곳 (일정 미포함)`
+          : `후보 장소 ${filtered.length}곳 / 전체 ${allCandidates.length}곳`;
+
+        // Count by country
+        const krCount = allCandidates.filter(p => (p.country || 'KR').toUpperCase() === 'KR').length;
+        const jpCount = allCandidates.filter(p => (p.country || 'KR').toUpperCase() === 'JP').length;
+
+        // Count by category (within selected country)
+        const countryPool = allCandidates.filter(p =>
+          state.candidateCountry === 'ALL' || (p.country || 'KR').toUpperCase() === state.candidateCountry
+        );
+        const categoryOrder = [
+          { key: 'ALL', label: '전체', color: '#334155', count: countryPool.length },
+          { key: 'Dining', label: '식당', color: '#f59e0b', count: countryPool.filter(p => p.category === 'Dining').length },
+          { key: 'Cafe & Bakery', label: '카페', color: '#0d9488', count: countryPool.filter(p => p.category === 'Cafe & Bakery').length },
+          { key: 'Activity & Sightseeing', label: '관광/체험', color: '#9333ea', count: countryPool.filter(p => p.category === 'Activity & Sightseeing').length },
+          { key: 'Lodging', label: '숙소', color: '#64748b', count: countryPool.filter(p => p.category === 'Lodging').length },
+          { key: 'Shopping', label: '쇼핑', color: '#ec4899', count: countryPool.filter(p => p.category === 'Shopping').length }
+        ];
+
+        let html = `<div class="bg-white rounded-2xl border border-slate-200 p-3 mb-3 flex flex-col gap-2 shadow-xs">`;
+
+        if (krCount > 0 && jpCount > 0) {
+          const countryOptions = [
+            { key: 'ALL', label: `전체 지역 (${allCandidates.length})` },
+            { key: 'KR', label: `제주 (${krCount})` },
+            { key: 'JP', label: `후쿠오카 (${jpCount})` }
+          ];
+          html += `<div class="flex items-center gap-1.5 flex-wrap">`;
+          countryOptions.forEach(opt => {
+            const active = state.candidateCountry === opt.key;
+            html += `<button type="button" data-cand-country="${opt.key}" class="cand-country-chip px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all ${
+              active
+                ? 'bg-slate-800 text-white border-slate-800 shadow-xs'
+                : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+            }">${opt.label}</button>`;
+          });
+          html += `</div>`;
+        }
+
+        html += `<div class="flex items-center gap-1.5 flex-wrap">`;
+        categoryOrder.forEach(cat => {
+          if (cat.key !== 'ALL' && cat.count === 0) return;
+          const active = state.candidateCategory === cat.key;
+          html += `<button type="button" data-cand-cat="${escapeHtml(cat.key)}" class="cand-cat-chip inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all ${
+            active
+              ? 'bg-amber-500 text-white border-amber-600 shadow-xs'
+              : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+          }">${cat.key !== 'ALL' ? `<span class="w-2 h-2 rounded-full" style="background-color:${active ? '#ffffff' : cat.color}"></span>` : ''}${cat.label} (${cat.count})</button>`;
+        });
+        html += `</div></div>`;
+
+        if (filtered.length === 0) {
+          html += `
+            <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-500 text-sm">
+              선택한 조건에 해당하는 후보 장소가 없습니다.
+            </div>`;
+        } else {
+          // Group candidates by region
+          const byRegion = new Map();
+          filtered.forEach(p => {
+            const regionKey = p.region || ((p.country || 'KR').toUpperCase() === 'JP' ? 'Fukuoka' : '기타');
+            if (!byRegion.has(regionKey)) byRegion.set(regionKey, []);
+            byRegion.get(regionKey).push(p);
+          });
+
+          let regionIdx = 0;
+          byRegion.forEach((places, regionName) => {
+            html += `
+              <div class="${regionIdx > 0 ? 'mt-4' : ''} pt-1 pb-2 flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold">📍 ${escapeHtml(regionName)}</span>
+                <span class="text-xs font-semibold text-slate-400">${places.length}곳</span>
+                <div class="flex-1 h-px bg-slate-200"></div>
+              </div>`;
+            regionIdx++;
+
+            places.forEach(p => {
+              const key = getCandidateKey(p);
+              const meta = getCategoryMeta(p.category);
+              const isSelected = state.selectedCandidateKey === key;
+              const isWarn = hasWarningKeyword(p.notes);
+              const mapButtonsHtml = renderMapButtonsHtml(p.country, p.name, p.googleMapsName || p.name);
+
+              html += `
+                <article data-cand-key="${escapeHtml(key)}"
+                  class="cand-card group relative bg-white rounded-2xl border ${isSelected ? 'card-highlighted' : 'border-slate-200/90 hover:border-amber-300'} p-3.5 mb-2.5 shadow-sm hover:shadow-md transition-all cursor-pointer">
+                  <div class="flex items-start gap-3">
+                    <div class="w-3.5 h-3.5 rounded-full mt-1 shrink-0 ring-2 ring-white shadow-sm" style="background-color:${meta.color}"></div>
+                    <div class="flex-1 min-w-0">
+                      <div class="flex items-center gap-1.5 flex-wrap mb-1">
+                        <span class="px-1.5 py-0.5 rounded text-[10px] font-bold text-white" style="background-color:${meta.color}">${meta.label}</span>
+                        ${p.subcategory ? `<span class="text-[11px] font-medium text-slate-500">${escapeHtml(p.subcategory)}</span>` : ''}
+                      </div>
+                      <h3 class="text-sm font-bold text-slate-900 leading-snug">${escapeHtml(p.name)}</h3>
+                      ${p.address ? `<div class="mt-0.5 text-[11px] text-slate-400 truncate">${escapeHtml(p.address)}</div>` : ''}
+                      ${p.notes ? (isWarn
+                        ? `<div class="mt-1.5 px-2 py-1 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-semibold">⚠ ${escapeHtml(p.notes)}</div>`
+                        : `<p class="mt-1.5 text-xs text-slate-600 leading-relaxed">💡 ${escapeHtml(p.notes)}</p>`) : ''}
+                      ${(p.hours || p.phone) ? `
+                        <div class="mt-2 pt-2 border-t border-slate-100 flex flex-col gap-0.5 text-[11px] text-slate-500">
+                          ${p.hours ? `<div>🕒 ${escapeHtml(p.hours)}</div>` : ''}
+                          ${p.phone ? `<div>📞 <a href="tel:${escapeHtml(p.phone)}" onclick="event.stopPropagation()" class="hover:underline text-slate-600">${escapeHtml(p.phone)}</a></div>` : ''}
+                        </div>` : ''}
+                      <div class="mt-2.5 flex items-center justify-end gap-2 flex-wrap">
+                        ${mapButtonsHtml}
+                      </div>
+                    </div>
+                  </div>
+                </article>`;
+            });
+          });
+        }
+
+        listEl.innerHTML = html;
+
+        // Bind country filter chips
+        listEl.querySelectorAll('.cand-country-chip').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.candidateCountry = btn.dataset.candCountry;
+            state.selectedCandidateKey = null;
+            renderAll(true);
+          });
+        });
+
+        // Bind category filter chips
+        listEl.querySelectorAll('.cand-cat-chip').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.candidateCategory = btn.dataset.candCat;
+            state.selectedCandidateKey = null;
+            renderAll(true);
+          });
+        });
+
+        // Bind candidate card click -> flyTo candidate marker
+        listEl.querySelectorAll('.cand-card').forEach(card => {
+          card.addEventListener('click', () => {
+            focusCandidateOnMap(card.dataset.candKey);
+          });
+        });
       }
 
       function getTransitIcon(note, isFlight) {
@@ -1183,82 +1378,89 @@
         routePolylines = [];
         markerEntries = [];
 
-        const mappable = filtered.filter(i => !i.isRest);
+        const isCandidatesMode = state.selectedDay === 'CANDIDATES';
         const boundsLatLngs = [];
 
-        // Draw polylines between consecutive mappable stops on the same day & overlapping group
-        for (let i = 0; i < mappable.length - 1; i++) {
-          const curr = mappable[i];
-          const next = mappable[i + 1];
-          if (curr.day !== next.day) continue;
-          if (!curr.groups.some(g => next.groups.includes(g))) continue;
+        if (!isCandidatesMode) {
+          const mappable = filtered.filter(i => !i.isRest);
 
-          const isFlight = curr.transport === 'flight';
-          const color = isFlight ? '#0284c7' : getGroupColor(curr.groups);
-          const baseWeight = isFlight ? 2.5 : 3.5;
-          const baseOpacity = isFlight ? 0.75 : 0.7;
-          const line = L.polyline(
-            [[curr.lat, curr.lng], [next.lat, next.lng]],
-            {
-              color: color,
-              weight: baseWeight,
-              opacity: baseOpacity,
-              dashArray: isFlight ? '7, 7' : null
-            }
-          ).addTo(routeLayerGroup);
-          routePolylines.push({ day: curr.day, line, baseWeight, baseOpacity });
+          // Draw polylines between consecutive mappable stops on the same day & overlapping group
+          for (let i = 0; i < mappable.length - 1; i++) {
+            const curr = mappable[i];
+            const next = mappable[i + 1];
+            if (curr.day !== next.day) continue;
+            if (!curr.groups.some(g => next.groups.includes(g))) continue;
+
+            const isFlight = curr.transport === 'flight';
+            const color = isFlight ? '#0284c7' : getGroupColor(curr.groups);
+            const baseWeight = isFlight ? 2.5 : 3.5;
+            const baseOpacity = isFlight ? 0.75 : 0.7;
+            const line = L.polyline(
+              [[curr.lat, curr.lng], [next.lat, next.lng]],
+              {
+                color: color,
+                weight: baseWeight,
+                opacity: baseOpacity,
+                dashArray: isFlight ? '7, 7' : null
+              }
+            ).addTo(routeLayerGroup);
+            routePolylines.push({ day: curr.day, line, baseWeight, baseOpacity });
+          }
+
+          // Draw numbered markers
+          mappable.forEach((item, idx) => {
+            const num = idx + 1;
+            const color = getGroupColor(item.groups);
+            const isSelected = state.selectedItemId === item.id;
+
+            const icon = L.divIcon({
+              className: 'custom-num-marker',
+              html: `<div class="marker-pin ${isSelected ? 'active-pin' : ''}" style="background-color:${color}">${num}</div>`,
+              iconSize: [28, 28],
+              iconAnchor: [14, 14],
+              popupAnchor: [0, -14]
+            });
+
+            const matchedPlace = item.place_name ? state.placeMap.get(item.place_name.trim().toLowerCase()) : null;
+            const mapButtonsHtml = renderMapButtonsHtml(
+              item.country,
+              item.map_query || item.place_name,
+              (matchedPlace && matchedPlace.googleMapsName) || item.map_query || item.place_name
+            );
+            const popupHtml = `
+              <div>
+                <div class="flex items-center gap-1.5 mb-1">
+                  <span class="text-[11px] font-bold text-slate-500">Day ${item.day} · ${escapeHtml(item.time)}</span>
+                </div>
+                <div class="text-sm font-bold text-slate-900 leading-snug">${escapeHtml(item.title)}</div>
+                ${item.memo ? `<div class="text-xs text-slate-600 mt-1">${escapeHtml(item.memo)}</div>` : ''}
+                ${item.hours ? `<div class="text-[11px] text-slate-500 mt-1">🕒 ${escapeHtml(item.hours)}</div>` : ''}
+                <div class="mt-2.5 flex justify-end">
+                  ${mapButtonsHtml}
+                </div>
+              </div>`;
+
+            const marker = L.marker([item.lat, item.lng], { icon })
+              .bindPopup(popupHtml)
+              .addTo(markerLayerGroup);
+
+            marker.on('click', () => {
+              selectCardFromMap(item.id);
+            });
+
+            markerById.set(item.id, marker);
+            markerEntries.push({ id: item.id, day: item.day, marker });
+            boundsLatLngs.push([item.lat, item.lng]);
+          });
+
+          applyDayHighlightOnMap(state.highlightedDay);
         }
 
-        // Draw numbered markers
-        mappable.forEach((item, idx) => {
-          const num = idx + 1;
-          const color = getGroupColor(item.groups);
-          const isSelected = state.selectedItemId === item.id;
-
-          const icon = L.divIcon({
-            className: 'custom-num-marker',
-            html: `<div class="marker-pin ${isSelected ? 'active-pin' : ''}" style="background-color:${color}">${num}</div>`,
-            iconSize: [28, 28],
-            iconAnchor: [14, 14],
-            popupAnchor: [0, -14]
-          });
-
-          const matchedPlace = item.place_name ? state.placeMap.get(item.place_name.trim().toLowerCase()) : null;
-          const mapButtonsHtml = renderMapButtonsHtml(
-            item.country,
-            item.map_query || item.place_name,
-            (matchedPlace && matchedPlace.googleMapsName) || item.map_query || item.place_name
-          );
-          const popupHtml = `
-            <div>
-              <div class="flex items-center gap-1.5 mb-1">
-                <span class="text-[11px] font-bold text-slate-500">Day ${item.day} · ${escapeHtml(item.time)}</span>
-              </div>
-              <div class="text-sm font-bold text-slate-900 leading-snug">${escapeHtml(item.title)}</div>
-              ${item.memo ? `<div class="text-xs text-slate-600 mt-1">${escapeHtml(item.memo)}</div>` : ''}
-              ${item.hours ? `<div class="text-[11px] text-slate-500 mt-1">🕒 ${escapeHtml(item.hours)}</div>` : ''}
-              <div class="mt-2.5 flex justify-end">
-                ${mapButtonsHtml}
-              </div>
-            </div>`;
-
-          const marker = L.marker([item.lat, item.lng], { icon })
-            .bindPopup(popupHtml)
-            .addTo(markerLayerGroup);
-
-          marker.on('click', () => {
-            selectCardFromMap(item.id);
-          });
-
-          markerById.set(item.id, marker);
-          markerEntries.push({ id: item.id, day: item.day, marker });
-          boundsLatLngs.push([item.lat, item.lng]);
-        });
-
-        applyDayHighlightOnMap(state.highlightedDay);
-
         // Candidate Pins Layer
-        renderCandidateMarkers();
+        const renderedCandidates = renderCandidateMarkers();
+        if (isCandidatesMode) {
+          renderedCandidates.forEach(p => boundsLatLngs.push([p.lat, p.lng]));
+        }
 
         // Check if bounding box is wide (e.g. spans mainland KR, Jeju, or Fukuoka)
         const quickZoomBar = document.getElementById('quick-zoom-bar');
@@ -1286,20 +1488,25 @@
 
       function renderCandidateMarkers() {
         candidateLayerGroup.clearLayers();
-        if (!state.showCandidates) return;
+        candidateMarkerByKey.clear();
+        const isCandidatesMode = state.selectedDay === 'CANDIDATES';
+        if (!state.showCandidates && !isCandidatesMode) return [];
 
-        const candidates = getCandidatePlaces();
+        const candidates = isCandidatesMode ? getFilteredCandidatePlaces() : getCandidatePlaces();
         candidates.forEach(p => {
+          const key = getCandidateKey(p);
           const meta = getCategoryMeta(p.category);
           const mapButtonsHtml = renderMapButtonsHtml(p.country, p.name, p.googleMapsName || p.name);
           const isWarn = hasWarningKeyword(p.notes);
+          const isSelected = isCandidatesMode && state.selectedCandidateKey === key;
+          const dotSize = isCandidatesMode ? 17 : 13;
 
           const icon = L.divIcon({
             className: 'custom-cand-marker',
-            html: `<div class="cand-dot" style="background-color:${meta.color}"></div>`,
-            iconSize: [13, 13],
-            iconAnchor: [6.5, 6.5],
-            popupAnchor: [0, -8]
+            html: `<div class="cand-dot ${isCandidatesMode ? 'cand-dot-lg' : ''} ${isSelected ? 'active-cand' : ''}" style="background-color:${meta.color}"></div>`,
+            iconSize: [dotSize, dotSize],
+            iconAnchor: [dotSize / 2, dotSize / 2],
+            popupAnchor: [0, -(dotSize / 2 + 2)]
           });
 
           const popupHtml = `
@@ -1320,10 +1527,18 @@
               </div>
             </div>`;
 
-          L.marker([p.lat, p.lng], { icon })
+          const marker = L.marker([p.lat, p.lng], { icon })
             .bindPopup(popupHtml)
             .addTo(candidateLayerGroup);
+
+          if (isCandidatesMode) {
+            marker.on('click', () => {
+              selectCandidateFromMap(key);
+            });
+            candidateMarkerByKey.set(key, marker);
+          }
         });
+        return candidates;
       }
 
       // =========================================================================
@@ -1374,13 +1589,63 @@
         }
       }
 
+      function updateCandidateMarkerStyles() {
+        candidateMarkerByKey.forEach((marker, key) => {
+          const isSelected = state.selectedCandidateKey === key;
+          marker.setZIndexOffset(isSelected ? 1000 : 200);
+          const el = marker.getElement();
+          if (el) {
+            const dot = el.querySelector('.cand-dot');
+            if (dot) dot.classList.toggle('active-cand', isSelected);
+          }
+        });
+      }
+
+      function focusCandidateOnMap(key) {
+        state.selectedCandidateKey = key;
+        updateCandidateMarkerStyles();
+
+        if (state.mapCollapsed) {
+          setMobileMapCollapsed(false);
+        }
+
+        const marker = candidateMarkerByKey.get(key);
+        if (marker) {
+          const latlng = marker.getLatLng();
+          map.flyTo(latlng, 13, { duration: 0.6 });
+          setTimeout(() => marker.openPopup(), 350);
+        }
+        highlightCandidateCard(key, false);
+      }
+
+      function selectCandidateFromMap(key) {
+        state.selectedCandidateKey = key;
+        updateCandidateMarkerStyles();
+        highlightCandidateCard(key, true);
+      }
+
+      function highlightCandidateCard(key, shouldScroll) {
+        document.querySelectorAll('.cand-card').forEach(el => {
+          const isMatch = el.dataset.candKey === key;
+          el.classList.toggle('card-highlighted', isMatch);
+          if (isMatch && shouldScroll) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        });
+      }
+
       function renderAll(shouldFitBounds = false) {
         renderDayTabs();
         renderGroupChips();
         renderCandidateToggle();
-        const filtered = getFilteredItinerary();
-        renderTimeline(filtered);
-        renderMap(filtered, shouldFitBounds);
+        if (state.selectedDay === 'CANDIDATES') {
+          renderCandidatesList();
+          renderMap([], shouldFitBounds);
+        } else {
+          const filtered = getFilteredItinerary();
+          renderTimeline(filtered);
+          renderMap(filtered, shouldFitBounds);
+        }
       }
 
       // =========================================================================
@@ -1455,16 +1720,45 @@
         btn.addEventListener('click', () => {
           state.selectedGroup = btn.dataset.group;
           state.selectedItemId = null;
+          if (state.selectedDay === 'CANDIDATES') {
+            state.selectedDay = 'ALL';
+          }
           renderAll(true);
         });
       });
 
       // Candidate pins toggle
       document.getElementById('btn-candidates').addEventListener('click', () => {
+        if (state.selectedDay === 'CANDIDATES') {
+          state.selectedDay = 'ALL';
+          state.showCandidates = false;
+          state.selectedCandidateKey = null;
+          renderAll(true);
+          return;
+        }
         state.showCandidates = !state.showCandidates;
         renderCandidateToggle();
         renderCandidateMarkers();
       });
+
+      // Quick jump to Candidates-only view from legend strip
+      const btnCandidatesOnly = document.getElementById('btn-candidates-only');
+      if (btnCandidatesOnly) {
+        btnCandidatesOnly.addEventListener('click', () => {
+          state.selectedDay = 'CANDIDATES';
+          state.selectedItemId = null;
+          state.selectedCandidateKey = null;
+          state.highlightedDay = null;
+          renderAll(true);
+          const candTab = document.querySelector('#day-tabs button[data-day="CANDIDATES"]');
+          if (candTab) {
+            candTab.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+          }
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          const ts = document.getElementById('timeline-section');
+          if (ts) ts.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      }
 
       // Tile layer switcher
       document.querySelectorAll('.tile-btn').forEach(btn => {
@@ -1488,9 +1782,11 @@
 
       // Quick Zoom buttons
       document.getElementById('zoom-fit-all').addEventListener('click', () => {
-        const mappable = getFilteredItinerary().filter(i => !i.isRest);
-        if (mappable.length > 0) {
-          const bounds = L.latLngBounds(mappable.map(i => [i.lat, i.lng]));
+        const pts = state.selectedDay === 'CANDIDATES'
+          ? getFilteredCandidatePlaces().map(p => [p.lat, p.lng])
+          : getFilteredItinerary().filter(i => !i.isRest).map(i => [i.lat, i.lng]);
+        if (pts.length > 0) {
+          const bounds = L.latLngBounds(pts);
           map.fitBounds(bounds, { padding: [36, 36], maxZoom: 14 });
         }
       });
@@ -1590,7 +1886,7 @@
 
         const daysSet = new Set(state.itinerary.map(i => String(i.day)));
         const sortedDays = Array.from(daysSet).sort((a, b) => Number(a) - Number(b));
-        const dayOrder = ['ALL', ...sortedDays];
+        const dayOrder = ['ALL', ...sortedDays, 'CANDIDATES'];
         const currIdx = dayOrder.indexOf(String(state.selectedDay));
         if (currIdx === -1) return;
 
@@ -1600,6 +1896,7 @@
         const nextDay = dayOrder[nextIdx];
         state.selectedDay = nextDay;
         state.selectedItemId = null;
+        state.selectedCandidateKey = null;
         state.highlightedDay = null;
         renderAll(true);
 
